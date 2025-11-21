@@ -819,6 +819,7 @@ proto_register_quake2(void)
     };
 
     proto_quake2 = proto_register_protocol("Quake II Network Protocol", "QUAKE2", "quake2");
+    proto_register_protocol_group(proto_quake2, PROTOCOL_GROUP_GAMES);
     proto_register_field_array(proto_quake2, hf, array_length(hf));
     proto_register_subtree_array(ett, array_length(ett));
 

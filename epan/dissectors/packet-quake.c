@@ -571,6 +571,7 @@ proto_register_quake(void)
 	};
 
 	proto_quake = proto_register_protocol("Quake Network Protocol", "QUAKE", "quake");
+	proto_register_protocol_group(proto_quake, PROTOCOL_GROUP_GAMES);
 	proto_register_field_array(proto_quake, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
 

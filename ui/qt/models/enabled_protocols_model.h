@@ -30,10 +30,11 @@ public:
     };
     Q_ENUM(EnableProtocolType)
 
-    EnabledProtocolItem(QString name, QString description, bool enabled, EnabledProtocolItem* parent);
+    EnabledProtocolItem(QString name, QString group, QString description, bool enabled, EnabledProtocolItem* parent);
     virtual ~EnabledProtocolItem();
 
     QString name() const {return name_;}
+    QString group() const { return group_; }
     QString description() const {return description_;}
     bool enabled() const {return enabled_;}
     void setEnabled(bool enable) {enabled_ = enable;}
@@ -46,6 +47,7 @@ protected:
     virtual void applyValuePrivate(bool value) = 0;
 
     QString name_;
+    QString group_;
     QString description_;
     bool enabled_;
     bool enabledInit_;      //value that model starts with to determine change
@@ -62,6 +64,7 @@ public:
 
     enum EnabledProtocolsColumn {
         colProtocol = 0,
+        colGroup,
         colDescription,
         colLast
     };

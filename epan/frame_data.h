@@ -44,11 +44,6 @@ typedef enum {
   PACKET_CHAR_ENC_CHAR_EBCDIC    = 1  /* EBCDIC */
 } packet_char_enc;
 
-typedef struct _aggregation_key {
-  char*  field;
-  GSList* values;
-  int     values_num;
-} aggregation_key;
 
 /** The frame number is the ordinal number of the frame in the capture, so
    it's 1-origin.  In various contexts, 0 as a frame number means "frame
@@ -102,21 +97,18 @@ typedef struct _frame_data {
    * record that has_ts (or if somehow a record without a TS is a reference
    * time frame, the first frame after that with has_ts == true.) */
   uint32_t     prev_dis_num; /**< Previous displayed frame (0 if first one) */
-  GSList*      aggregation_keys; /**< Holds the aggregation_key values used for rendering the aggregation view. */
+  gchar*       aggregation_key; /**< Holds the aggregation_key values used for rendering the aggregation view. */
+  bool         aggregated; /**<  * True if this frame is not displayed individually because it is represented
+   * by another frame sharing the same aggregation_key. */
 } frame_data;
 DIAG_ON_PEDANTIC
 
 /** compare two frame_datas */
 WS_DLL_PUBLIC int frame_data_compare(const struct epan_session *epan, const frame_data *fdata1, const frame_data *fdata2, int field);
 
-/** compare two frame_aggregation_field_datas */
-WS_DLL_PUBLIC int frame_data_aggregation_compare(const frame_data* fdata1, const frame_data* fdata2);
-
 WS_DLL_PUBLIC void frame_data_reset(frame_data *fdata);
 
 WS_DLL_PUBLIC void frame_data_destroy(frame_data *fdata);
-
-WS_DLL_PUBLIC void free_aggregation_key(void *key);
 
 WS_DLL_PUBLIC void frame_data_aggregation_free(frame_data *fdata);
 

@@ -2861,7 +2861,7 @@
     <string>Aggregation in Live Capture</string>
    </property>
    <property name="toolTip">
-    <string>Aggregation View.</string>
+    <string>Aggregation View — displays frames grouped by your configured aggregation fields. To activate, go to Preferences → Capture → Aggregation Fields</string>
    </property>
   </action>
   <action name="actionAnalyzeExpertInfo">

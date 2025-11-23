@@ -273,6 +273,7 @@ public slots:
     void layoutToolbars();
     void updatePreferenceActions();
     void updateRecentActions();
+    void updateAggregationView() const;
 
     void setTitlebarForCaptureFile();
 

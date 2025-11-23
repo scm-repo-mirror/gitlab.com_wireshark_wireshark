@@ -2055,7 +2055,7 @@ rescan_packets(capture_file *cf, const char *action, const char *action_item, bo
            found the nearest displayed frame to that frame.  Select it, make
            it the focus row, and make it visible. */
         /* Set to invalid to force update of packet list and packet details */
-        if (selected_frame_num == 0) {
+        if (selected_frame_num == 0 || (selected_frame && selected_frame->aggregated)) {
             packet_list_select_row_from_data(NULL);
         }else{
             if (!packet_list_select_row_from_data(selected_frame)) {

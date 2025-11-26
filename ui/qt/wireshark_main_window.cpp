@@ -92,6 +92,10 @@ DIAG_ON(frame-larger-than=)
 #include <QUrl>
 #include <ui/tap-aggregation.h>
 
+#ifdef HAVE_LUA
+#include "lua_debugger_dialog.h"
+#endif
+
 //menu_recent_file_write_all
 
 // If we ever add support for multiple windows this will need to be replaced.
@@ -369,6 +373,14 @@ WiresharkMainWindow::WiresharkMainWindow(QWidget *parent) :
     // iterates over *all* of our children, looking for matching "on_" slots.
     // The fewer children we have at this point the better.
     main_ui_->setupUi(this);
+
+#ifdef HAVE_LUA
+    // Add Lua Debugger action
+    QAction *luaDebuggerAction = new QAction("Lua Debugger", this);
+    connect(luaDebuggerAction, &QAction::triggered, this, &WiresharkMainWindow::on_actionToolsLuaDebugger_triggered);
+    main_ui_->menuTools->addAction(luaDebuggerAction);
+#endif
+
 #ifdef HAVE_SOFTWARE_UPDATE
     update_action_ = new QAction(tr("Check for Updates…"), main_ui_->menuHelp);
 #endif
@@ -3130,3 +3142,16 @@ void WiresharkMainWindow::openTLSKeylogDialog()
     tlskeylog_dialog_->raise();
     tlskeylog_dialog_->activateWindow();
 }
+
+#ifdef HAVE_LUA
+void WiresharkMainWindow::on_actionToolsLuaDebugger_triggered()
+{
+    LuaDebuggerDialog *dialog = LuaDebuggerDialog::instance(this);
+    if (dialog->isMinimized()) {
+        dialog->showNormal();
+    }
+    dialog->show();
+    dialog->raise();
+    dialog->activateWindow();
+}
+#endif

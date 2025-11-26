@@ -298,6 +298,11 @@ public slots:
 
     void rtpPlayerDialogReplaceRtpStreams(QVector<rtpstream_id_t *> stream_ids);
     void rtpPlayerDialogAddRtpStreams(QVector<rtpstream_id_t *> stream_ids);
+
+#ifdef HAVE_LUA
+    void on_actionToolsLuaDebugger_triggered();
+#endif
+
     void rtpPlayerDialogRemoveRtpStreams(QVector<rtpstream_id_t *> stream_ids);
     void rtpAnalysisDialogReplaceRtpStreams(QVector<rtpstream_id_t *> stream_ids);
     void rtpAnalysisDialogAddRtpStreams(QVector<rtpstream_id_t *> stream_ids);

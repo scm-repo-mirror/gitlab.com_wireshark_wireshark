@@ -254,8 +254,21 @@ void StockIcon::fillIconNameMap()
 {
     // Note that some of Qt's standard pixmaps are awful. We shouldn't add an
     // entry just because a match can be made.
-    icon_name_to_standard_pixmap_["document-open"] = QStyle::SP_DirIcon;
-    icon_name_to_standard_pixmap_["media-playback-pause"] = QStyle::SP_MediaPause;
-    icon_name_to_standard_pixmap_["media-playback-start"] = QStyle::SP_MediaPlay;
-    icon_name_to_standard_pixmap_["media-playback-stop"] = QStyle::SP_MediaStop;
+    icon_name_to_standard_pixmap_[StockIconNames::DocumentOpen] =
+        QStyle::SP_DirIcon;
+    icon_name_to_standard_pixmap_[StockIconNames::MediaPlaybackPause] =
+        QStyle::SP_MediaPause;
+    icon_name_to_standard_pixmap_[StockIconNames::MediaPlaybackStart] =
+        QStyle::SP_MediaPlay;
+    icon_name_to_standard_pixmap_[StockIconNames::MediaPlaybackStop] =
+        QStyle::SP_MediaStop;
+
+    // Icons for Lua debugger
+    icon_name_to_standard_pixmap_[StockIconNames::Folder] = QStyle::SP_DirIcon;
+    icon_name_to_standard_pixmap_[StockIconNames::TextXGeneric] =
+        QStyle::SP_FileIcon;
+    icon_name_to_standard_pixmap_[StockIconNames::ViewRefresh] =
+        QStyle::SP_BrowserReload;
+    icon_name_to_standard_pixmap_[StockIconNames::EditClear] =
+        QStyle::SP_TrashIcon;
 }

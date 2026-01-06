@@ -808,6 +808,7 @@ proto_register_quakeworld(void)
 	};
 
 	proto_quakeworld = proto_register_protocol("QuakeWorld Network Protocol", "QUAKEWORLD", "quakeworld");
+	proto_register_protocol_group(proto_quakeworld, PROTOCOL_GROUP_GAMES);
 	proto_register_field_array(proto_quakeworld, hf, array_length(hf));
 	proto_register_subtree_array(ett, array_length(ett));
 

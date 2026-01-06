@@ -102,6 +102,37 @@ struct _protocol;
 /** Structure for information about a protocol */
 typedef struct _protocol protocol_t;
 
+
+/**
+ * Protocol group enum used to group protoclols with a similar purpose together.
+ * Primary usage to be able to dissable/enable a group of protocols
+ * as not beeing relevant for a type of trace. E.g game protocol is of no use to you
+ * in a production network. Unless looking for gamers...
+ */
+
+typedef enum {
+    PROTOCOL_GROUP_NONE,         /**< Not grouped*/
+    PROTOCOL_GROUP_GAMES,        /**< Protocols used by games */
+} protocol_group_enum_type;
+
+
+/** Function to get the group of a protocol
+ * @param protocol the protocol in question
+*/
+WS_DLL_PUBLIC int proto_get_group(const protocol_t* protocol);
+
+/** Function to get the group name of a protocol group
+ * @param protocol the protocol in question
+*/
+WS_DLL_PUBLIC const char* proto_get_group_name(const protocol_t* protocol);
+
+/** Function to register the group a protocol belongs to
+ * @param protocol the protocol in question
+ * @param group the group in question
+*/
+WS_DLL_PUBLIC void
+proto_register_protocol_group(int protocol, protocol_group_enum_type group);
+
 /** Function used for reporting errors in dissectors; it throws a
  * DissectorError exception, with a string generated from the format
  * and arguments to the format, as the message for the exception, so

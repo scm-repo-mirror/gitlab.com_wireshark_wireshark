@@ -1950,6 +1950,8 @@ proto_register_raknet(void)
             "raknet"  /* abbrev */
             );
 
+    proto_register_protocol_group(proto_raknet, PROTOCOL_GROUP_GAMES);
+
     /*
      * Register expert support.
      */
@@ -2020,7 +2022,7 @@ proto_reg_handoff_raknet(void)
     }
 
     heur_dissector_add("udp", dissect_raknet_heur,
-                       "RakNet over UDP", "raknet_udp", proto_raknet, HEURISTIC_ENABLE);
+                       "RakNet over UDP", "raknet_udp", proto_raknet, HEURISTIC_DISABLE);
 }
 
 /*

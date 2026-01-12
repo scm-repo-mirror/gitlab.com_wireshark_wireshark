@@ -41,13 +41,13 @@ void set_language_used(const char* lang)
 
 
 static pref_t*
-language_deprecated_settings(module_t* module, const char* name)
+language_deprecated_settings(module_t* module, const char* name, void* private_data _U_)
 {
-        if (strcmp(name, "language") == 0) {
-                return prefs_find_preference(module, LANGUAGE_PREF_LANGUAGE);
-        }
+    if (strcmp(name, "language") == 0) {
+            return prefs_find_preference(module, LANGUAGE_PREF_LANGUAGE);
+    }
 
-        return NULL;
+    return NULL;
 }
 
 static void
@@ -94,7 +94,7 @@ read_language_prefs(const char* app_env_var_prefix)
     rf_path = get_persconffile_path(LANGUAGE_FILE_NAME, false, app_env_var_prefix);
 
     if ((rf = ws_fopen(rf_path, "r")) != NULL) {
-        read_prefs_file(rf_path, rf, ui_prefs_read_pref, NULL);
+        read_prefs_file(rf_path, rf, ui_prefs_read_pref, language_module);
 
         fclose(rf);
     }

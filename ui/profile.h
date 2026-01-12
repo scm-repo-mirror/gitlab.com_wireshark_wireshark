@@ -14,6 +14,8 @@
 #define __PROFILE_H__
 
 #include <glib.h>
+#include <epan/prefs.h>
+#include <epan/prefs-int.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,6 +27,9 @@ typedef struct {
     bool      is_global;
 
     // Settings
+    module_t* prefs_module;
+    char     *pref_module_name;
+    char     *pref_title;
     char     *auto_switch_filter;
 } profile_def;
 

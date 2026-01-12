@@ -25,7 +25,7 @@ void ui_prefs_init(void);
 /* Cleanup the UI preferences component */
 void ui_prefs_cleanup(void);
 
-typedef pref_t* (*ui_pref_deprecated_cb)(module_t* module, const char* name);
+typedef pref_t* (*ui_pref_deprecated_cb)(module_t* module, const char* name, void* private_data);
 
 /*
  * Register a UI component that will have preferences.

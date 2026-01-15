@@ -51,6 +51,7 @@ extern "C" {
 #define PREF_EFFECT_GUI               (1u << 4)
 #define PREF_EFFECT_GUI_COLOR         (1u << 5)
 #define PREF_EFFECT_AGGREGATION       (1u << 6)
+#define PREF_EFFECT_NO_PREFIX         (1u << 7) //Don't include module name when writing the preference field to a file
 
 struct epan_uat;
 struct _e_addr_resolve;

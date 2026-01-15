@@ -6612,7 +6612,11 @@ pref_write_individual(void *data, void *user_data)
         g_free(type_desc);
 
         pref_text = prefs_pref_to_str(pref, pref_current);
-        fprintf(arg->pf, "%s%s.%s: ", def_prefix, name_prefix, pref->name);
+        if (pref->effect_flags & PREF_EFFECT_NO_PREFIX) {
+            fprintf(arg->pf, "%s%s: ", def_prefix, pref->name);
+        } else {
+            fprintf(arg->pf, "%s%s.%s: ", def_prefix, name_prefix, pref->name);
+        }
         if (pref->type != PREF_PASSWORD)
         {
             desc_lines = g_strsplit(pref_text, "\n", 0);

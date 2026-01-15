@@ -40,6 +40,10 @@ GList * profile_get_list(void) {
 
 static void load_profile_settings(profile_def *profile, const char* app_env_var_prefix);
 
+//Since the preferences have no module name in the string
+//this will always be checking the preference name without
+//the module name, but the "deprecated" hook was the only
+//way to get that effect.
 static pref_t*
 profile_deprecated_settings(module_t* module, const char* name, void* private_data)
 {
@@ -90,6 +94,8 @@ add_profile_entry(GList *fl, const char *profilename, const char *reference,
     profile->prefs_module = ui_prefs_register_module(profile->pref_module_name, profile->pref_title,
             "Profile Preferences", "Preferences specific to this profile.",
             NULL, profile_deprecated_settings);
+    prefs_set_module_effect_flags(profile->prefs_module, PREF_EFFECT_NO_PREFIX|PREF_EFFECT_DISSECTION);
+
     prefs_register_string_preference(profile->prefs_module, AUTO_SWITCH_FILTER_KEY, "Auto Switch Filter Key",
         "Automatically switch to this profile if this display filter matches", (const char**)&profile->auto_switch_filter);
 

@@ -22,6 +22,7 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/capture_filter_combo.h
 	widgets/capture_filter_edit.h
 	widgets/clickable_label.h
+	widgets/collapsible_section.h
 	widgets/compression_group_box.h
 	widgets/copy_from_profile_button.h
 	widgets/detachable_tabwidget.h
@@ -213,6 +214,8 @@ set(WIRESHARK_QT_HEADERS
 	lte_mac_statistics_dialog.h
 	lte_rlc_graph_dialog.h
 	lte_rlc_statistics_dialog.h
+	lua_debugger_code_view.h
+	lua_debugger_dialog.h
 	main_application.h
 	main_status_bar.h
 	main_window_preferences_frame.h
@@ -302,6 +305,7 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/capture_filter_combo.cpp
 	widgets/capture_filter_edit.cpp
 	widgets/clickable_label.cpp
+	widgets/collapsible_section.cpp
 	widgets/compression_group_box.cpp
 	widgets/copy_from_profile_button.cpp
 	widgets/detachable_tabwidget.cpp
@@ -481,6 +485,8 @@ set(WIRESHARK_QT_SRC
 	lte_mac_statistics_dialog.cpp
 	lte_rlc_graph_dialog.cpp
 	lte_rlc_statistics_dialog.cpp
+	lua_debugger_code_view.cpp
+	lua_debugger_dialog.cpp
 	main_application.cpp
 	main_status_bar.cpp
 	main_window_layout.cpp
@@ -641,6 +647,7 @@ set(WIRESHARK_QT_UI
 	lbm_lbtru_transport_dialog.ui
 	lbm_stream_dialog.ui
 	lte_rlc_graph_dialog.ui
+	lua_debugger_dialog.ui
 	main_window_preferences_frame.ui
 	manage_interfaces_dialog.ui
 	manuf_dialog.ui

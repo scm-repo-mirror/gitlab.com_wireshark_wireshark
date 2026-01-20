@@ -43,6 +43,7 @@ set(WIRESHARK_WIDGET_HEADERS
 	widgets/interface_toolbar_lineedit.h
 	widgets/json_data_source_view.h
 	widgets/label_stack.h
+	widgets/learn_card_widget.h
 	widgets/overlay_scroll_bar.h
 	widgets/packet_list_header.h
 	widgets/path_selection_edit.h
@@ -324,6 +325,7 @@ set(WIRESHARK_WIDGET_SRCS
 	widgets/interface_toolbar_lineedit.cpp
 	widgets/json_data_source_view.cpp
 	widgets/label_stack.cpp
+	widgets/learn_card_widget.cpp
 	widgets/overlay_scroll_bar.cpp
 	widgets/packet_list_header.cpp
 	widgets/path_selection_edit.cpp

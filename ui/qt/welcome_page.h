@@ -47,7 +47,10 @@ protected:
 protected slots:
     void on_recentLabel_clicked();
     void on_captureLabel_clicked();
+#if 0
+    // TODO: Re-establish help/learn link functionality via LearnCardWidget or sidebarContainer
     void on_helpLabel_clicked();
+#endif
 
 private:
     Ui::WelcomePage *welcome_ui_;

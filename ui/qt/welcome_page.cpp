@@ -55,6 +55,7 @@ WelcomePage::WelcomePage(QWidget *parent) :
 {
     welcome_ui_->setupUi(this);
 
+    welcome_ui_->infoBannerCardWidget->setVisible(false);
 
     welcome_ui_->captureFilterComboBox->setEnabled(false);
 
@@ -365,10 +366,13 @@ void WelcomePage::on_captureLabel_clicked()
     mainApp->doTriggerMenuItem(MainApplication::CaptureOptionsDialog);
 }
 
+#if 0
+// TODO: Re-establish help/learn link functionality via LearnCardWidget or sidebarContainer
 void WelcomePage::on_helpLabel_clicked()
 {
     QDesktopServices::openUrl(QUrl(WS_DOCS_URL));
 }
+#endif
 
 void WelcomePage::updateStyleSheets()
 {
@@ -446,7 +450,6 @@ void WelcomePage::updateStyleSheets()
     }
     welcome_ui_->captureLabel->setStyleSheet(title_button_ss);
     welcome_ui_->recentLabel->setStyleSheet(title_button_ss);
-    welcome_ui_->helpLabel->setStyleSheet(title_button_ss);
 
     welcome_ui_->recentCaptureFiles->setStyleSheet(
             "QListView::item {"
@@ -460,13 +463,6 @@ void WelcomePage::updateStyleSheets()
             "  padding-bottom: 0;"
             "}"
             );
-
-    // The helpLinks markup includes its own <style>...</style> section.
-    // Replacing it with a stylesheet and reapplying it like we do above
-    // doesn't work, but this does.
-    QString hl_text = welcome_ui_->helpLinks->text();
-    welcome_ui_->helpLinks->clear();
-    welcome_ui_->helpLinks->setText(hl_text);
 }
 
 void WelcomePage::on_recentLabel_clicked()

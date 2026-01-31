@@ -2256,6 +2256,7 @@ void output_fields_list_options(FILE *fh)
     fputs("occurrence=f|l|a  Select the occurrence of a field to use;\n     \"f\" = first, \"l\" = last, \"a\" = all (def: a: all)\n", fh);
     fputs("aggregator=,|/s|<character>   Set the aggregator to use;\n     \",\" = comma, \"/s\" = space (def: ,: comma)\n", fh);
     fputs("quote=d|s|n   Print either d: double-quotes, s: single quotes or \n     n: no quotes around field values (def: n: none)\n", fh);
+    fputs("escape=y|n   Escape control characters in strings (\\n, \\r, \\t, etc.);\n     n = no escape, y = escape (def: y: yes)\n", fh);
 }
 
 bool output_fields_has_cols(output_fields_t* fields)

@@ -55,7 +55,7 @@ WelcomePage::WelcomePage(QWidget *parent) :
 {
     welcome_ui_->setupUi(this);
 
-    welcome_ui_->tipsSectionCard->setVisible(false);
+    welcome_ui_->tipsSectionCard->setVisible(true);
 
     welcome_ui_->captureSectionFilterComboBox->setEnabled(false);
 
@@ -456,6 +456,8 @@ void WelcomePage::updateStyleSheets()
             "  padding-bottom: 0;"
             "}"
             );
+
+    welcome_ui_->tipsSectionCard->updateStyleSheets();
 
     welcome_ui_->learnSectionCard->updateStyleSheets(
             QColor(tango_aluminium_4), QColor(tango_sky_blue_4));

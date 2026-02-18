@@ -25,11 +25,13 @@ enum BannerSlideType {
 
 struct BannerSlide {
     BannerSlideType type;
-    QString tag;            // e.g. "Conference", "Sponsors", "Tip of the Day"
-    QString title;          // e.g. "SharkFest'26 US"
-    QString subtitle;       // e.g. "Nashville, Tennessee"
-    QString date;           // e.g. "June 18-23, 2026"
-    QString url;            // click target
+    QString tag;              // type label shown as subheader, e.g. "Tip of the Day"
+    QString title;            // main heading, e.g. "Quick Filter Shortcut"
+    QString description;      // primary text shown in highlight box
+    QString description_sub;  // secondary line in highlight box
+    QString body_text;        // additional text below the highlight box
+    QString button_label;     // action button text, e.g. "More Tips"
+    QString url;              // click/button target
 };
 
 class InfoBannerWidget : public QFrame {
@@ -54,13 +56,17 @@ private:
     static QPair<QColor, QColor> gradientForType(BannerSlideType type);
     int dotHitTest(const QPoint &pos) const;
     QRect dotRect(int index) const;
+    QRect buttonRect() const;
 
     // Layout constants
+    static constexpr int kCardWidth = 300;
+    static constexpr int kCardHeight = 360;
+    static constexpr int kIllustrationHeight = 120;
+    static constexpr int kContentLeftMargin = 16;
+    static constexpr int kContentRightMargin = 16;
     static constexpr int kDotRadius = 4;
     static constexpr int kDotSpacing = 12;
-    static constexpr int kDotBottomMargin = 16;
-    static constexpr int kContentLeftMargin = 20;
-    static constexpr int kContentTopMargin = 20;
+    static constexpr int kDotBottomMargin = 14;
     static constexpr int kAutoAdvanceMs = 8000;
 };
 

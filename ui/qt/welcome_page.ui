@@ -13,9 +13,9 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <layout class="QHBoxLayout" name="horizontalLayout_4">
+  <layout class="QHBoxLayout" name="pageLayout">
    <item>
-    <spacer name="horizontalSpacer">
+    <spacer name="leftMarginSpacer">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>
      </property>
@@ -31,7 +31,7 @@
     </spacer>
    </item>
    <item>
-    <widget class="QWidget" name="contentContainer" native="true">
+    <widget class="QWidget" name="mainContentContainer" native="true">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
        <horstretch>1</horstretch>
@@ -44,20 +44,20 @@
        <height>0</height>
       </size>
      </property>
-     <layout class="QVBoxLayout" name="verticalLayout_5">
+     <layout class="QVBoxLayout" name="mainContentLayout">
       <item>
-       <layout class="QVBoxLayout" name="verticalLayout_4">
+       <layout class="QVBoxLayout" name="titleSectionLayout">
         <item>
-         <layout class="QHBoxLayout" name="horizontalLayout_2">
+         <layout class="QHBoxLayout" name="titleSectionRowLayout">
           <item>
-           <widget class="QLabel" name="mainWelcomeBanner">
+           <widget class="QLabel" name="titleSectionBannerLabel">
             <property name="text">
              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:large;&quot;&gt;Welcome to Wireshark&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
             </property>
            </widget>
           </item>
           <item>
-           <spacer name="bannerSpacer">
+           <spacer name="titleSectionBannerSpacer">
             <property name="orientation">
              <enum>Qt::Orientation::Horizontal</enum>
             </property>
@@ -70,7 +70,7 @@
            </spacer>
           </item>
           <item>
-           <widget class="QLabel" name="flavorBanner">
+           <widget class="QLabel" name="titleSectionFlavorLabel">
             <property name="alignment">
              <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
             </property>
@@ -79,7 +79,7 @@
          </layout>
         </item>
         <item>
-         <widget class="QLabel" name="fullReleaseLabel">
+         <widget class="QLabel" name="titleSectionVersionLabel">
           <property name="text">
            <string/>
           </property>
@@ -88,9 +88,9 @@
        </layout>
       </item>
       <item>
-       <layout class="QVBoxLayout" name="openFrameLayout">
+       <layout class="QVBoxLayout" name="openFileSectionLayout">
         <item>
-         <widget class="ClickableLabel" name="recentLabel">
+         <widget class="ClickableLabel" name="openFileSectionLabel">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
             <horstretch>0</horstretch>
@@ -106,7 +106,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QListView" name="recentCaptureFiles">
+         <widget class="QListView" name="openFileSectionRecentList">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Expanding" vsizetype="MinimumExpanding">
             <horstretch>0</horstretch>
@@ -127,9 +127,9 @@
        </layout>
       </item>
       <item>
-       <layout class="QVBoxLayout" name="verticalLayout">
+       <layout class="QVBoxLayout" name="captureSectionLayout">
         <item>
-         <widget class="ClickableLabel" name="captureLabel">
+         <widget class="ClickableLabel" name="captureSectionLabel">
           <property name="toolTip">
            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Capture live packets from your network.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
           </property>
@@ -139,23 +139,23 @@
          </widget>
         </item>
         <item>
-         <layout class="QHBoxLayout" name="horizontalLayout">
+         <layout class="QHBoxLayout" name="captureSectionFilterRowLayout">
           <item>
-           <widget class="QLabel" name="lblFilterBox">
+           <widget class="QLabel" name="captureSectionFilterLabel">
             <property name="text">
              <string>…using this filter:</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="CaptureFilterCombo" name="captureFilterComboBox">
+           <widget class="CaptureFilterCombo" name="captureSectionFilterComboBox">
             <property name="editable">
              <bool>true</bool>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="btnInterfaceType">
+           <widget class="QPushButton" name="captureSectionInterfaceTypeButton">
             <property name="text">
              <string/>
             </property>
@@ -164,7 +164,7 @@
          </layout>
         </item>
         <item>
-         <widget class="InterfaceFrame" name="interfaceFrame">
+         <widget class="InterfaceFrame" name="captureSectionInterfaceFrame">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
             <horstretch>0</horstretch>
@@ -215,7 +215,7 @@
        <number>16</number>
       </property>
       <item>
-       <widget class="QFrame" name="infoBannerCardWidget">
+       <widget class="QFrame" name="tipsSectionCard">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
           <horstretch>0</horstretch>
@@ -240,7 +240,7 @@
        </widget>
       </item>
       <item>
-       <widget class="LearnCardWidget" name="learnCardWidget">
+       <widget class="LearnCardWidget" name="learnSectionCard">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
           <horstretch>0</horstretch>
@@ -269,7 +269,7 @@
     </widget>
    </item>
    <item>
-    <spacer name="horizontalSpacer_2">
+    <spacer name="rightMarginSpacer">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>
      </property>

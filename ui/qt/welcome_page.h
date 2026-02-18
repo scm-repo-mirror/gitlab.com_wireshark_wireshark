@@ -45,12 +45,8 @@ protected:
     virtual QString getReleaseLabelGlue();
 
 protected slots:
-    void on_recentLabel_clicked();
-    void on_captureLabel_clicked();
-#if 0
-    // TODO: Re-establish help/learn link functionality via LearnCardWidget or sidebarContainer
-    void on_helpLabel_clicked();
-#endif
+    void on_openFileSectionLabel_clicked();
+    void on_captureSectionLabel_clicked();
 
 private:
     Ui::WelcomePage *welcome_ui_;
@@ -76,8 +72,8 @@ private slots:
     void captureFilterTextEdited(const QString capture_filter);
     void showCaptureFilesContextMenu(QPoint pos);
 
-    void on_interfaceFrame_showExtcapOptions(QString device_name, bool startCaptureOnClose);
-    void on_interfaceFrame_startCapture(QStringList);
+    void on_captureSectionInterfaceFrame_showExtcapOptions(QString device_name, bool startCaptureOnClose);
+    void on_captureSectionInterfaceFrame_startCapture(QStringList);
     void captureStarting();
 };
 

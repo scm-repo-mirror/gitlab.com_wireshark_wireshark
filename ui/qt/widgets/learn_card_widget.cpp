@@ -125,7 +125,7 @@ void LearnCardWidget::updateStyleSheets()
     QColor base_color = palette.color(QPalette::Base);
     QColor text_color = palette.color(QPalette::Text);
     QColor border_color = ColorUtils::themeIsDark()
-        ? base_color.lighter(150)
+        ? base_color.lighter(200)
         : base_color.darker(120);
     QColor card_bg = ColorUtils::themeIsDark()
         ? base_color.lighter(120)
@@ -211,10 +211,3 @@ void LearnCardWidget::updateStyleSheets()
     }
 }
 
-bool LearnCardWidget::event(QEvent *event)
-{
-    if (event->type() == QEvent::ApplicationPaletteChange) {
-        updateStyleSheets();
-    }
-    return QFrame::event(event);
-}

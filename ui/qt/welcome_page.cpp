@@ -456,6 +456,8 @@ void WelcomePage::updateStyleSheets()
             "  padding-bottom: 0;"
             "}"
             );
+
+    welcome_ui_->learnSectionCard->updateStyleSheets();
 }
 
 void WelcomePage::on_openFileSectionLabel_clicked()

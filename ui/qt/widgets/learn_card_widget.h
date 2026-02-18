@@ -13,7 +13,6 @@
 #include <QWidget>
 #include <QFrame>
 #include <QVBoxLayout>
-#include <QEvent>
 
 class QLabel;
 class QPushButton;
@@ -28,9 +27,7 @@ class LearnCardWidget : public QFrame {
     Q_OBJECT
 public:
     explicit LearnCardWidget(QWidget *parent = nullptr);
-
-protected:
-    bool event(QEvent *event) override;
+    void updateStyleSheets();
 
 private:
     QVBoxLayout *main_layout_;
@@ -42,7 +39,6 @@ private:
     void setupHeader();
     void setupLinks();
     void setupActionButtons();
-    void updateStyleSheets();
 };
 
 #endif //LEARN_CARD_WIDGET_H

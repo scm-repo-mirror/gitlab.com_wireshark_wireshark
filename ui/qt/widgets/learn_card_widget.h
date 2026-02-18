@@ -15,7 +15,8 @@
 #include <QVBoxLayout>
 #include <QColor>
 
-class QLabel;
+#include "clickable_label.h"
+
 class QPushButton;
 
 struct learn_link_t {
@@ -32,7 +33,8 @@ public:
 
 private:
     QVBoxLayout *main_layout_;
-    QLabel *header_label_;
+    ClickableLabel *header_label_;
+    QFrame *header_separator_;
     QPushButton *discord_button_;
     QPushButton *donate_button_;
     QList<learn_link_t> links_;

@@ -18,6 +18,8 @@
 #include <QHBoxLayout>
 #include <QFrame>
 
+#include "ui/urls.h"
+
 LearnCardWidget::LearnCardWidget(QWidget *parent) :
     QFrame(parent)
     , main_layout_(new QVBoxLayout(this))
@@ -61,10 +63,20 @@ LearnCardWidget::LearnCardWidget(QWidget *parent) :
 
 void LearnCardWidget::setupHeader()
 {
-    header_label_ = new QLabel(this);
+    header_label_ = new ClickableLabel(this);
     header_label_->setText(tr("<h2>Learn</h2>"));
     header_label_->setContentsMargins(16, 12, 16, 12);
+    header_label_->setCursor(Qt::PointingHandCursor);
+    connect(header_label_, &ClickableLabel::clicked, this, []() {
+        QDesktopServices::openUrl(QUrl(WS_DOCS_URL));
+    });
     main_layout_->addWidget(header_label_);
+
+    header_separator_ = new QFrame(this);
+    header_separator_->setFrameShape(QFrame::HLine);
+    header_separator_->setFrameShadow(QFrame::Plain);
+    header_separator_->setFixedHeight(1);
+    main_layout_->addWidget(header_separator_);
 }
 
 void LearnCardWidget::setupLinks()
@@ -142,13 +154,19 @@ void LearnCardWidget::updateStyleSheets(const QColor &header_text_color, const Q
     header_label_->setStyleSheet(QStringLiteral(
             "QLabel {"
             "  color: %1;"
-            "  border-bottom: 1px solid %2;"
             "}"
             "QLabel::hover {"
-            "  color: %3;"
+            "  color: %2;"
             "}"
             )
-            .arg(header_text_color.name(), border_color.name(), header_hover_color.name()));
+            .arg(header_text_color.name(), header_hover_color.name()));
+
+    header_separator_->setStyleSheet(QStringLiteral(
+            "QFrame {"
+            "  color: %1;"
+            "}"
+            )
+            .arg(border_color.name()));
 
     QString link_ss = QStringLiteral(
             "QLabel#learnLink {"

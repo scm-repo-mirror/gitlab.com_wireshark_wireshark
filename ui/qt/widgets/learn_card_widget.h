@@ -13,6 +13,7 @@
 #include <QWidget>
 #include <QFrame>
 #include <QVBoxLayout>
+#include <QColor>
 
 class QLabel;
 class QPushButton;
@@ -27,7 +28,7 @@ class LearnCardWidget : public QFrame {
     Q_OBJECT
 public:
     explicit LearnCardWidget(QWidget *parent = nullptr);
-    void updateStyleSheets();
+    void updateStyleSheets(const QColor &header_text_color, const QColor &header_hover_color);
 
 private:
     QVBoxLayout *main_layout_;

@@ -457,7 +457,8 @@ void WelcomePage::updateStyleSheets()
             "}"
             );
 
-    welcome_ui_->learnSectionCard->updateStyleSheets();
+    welcome_ui_->learnSectionCard->updateStyleSheets(
+            QColor(tango_aluminium_4), QColor(tango_sky_blue_4));
 }
 
 void WelcomePage::on_openFileSectionLabel_clicked()

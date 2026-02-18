@@ -57,14 +57,12 @@ LearnCardWidget::LearnCardWidget(QWidget *parent) :
     setupHeader();
     setupLinks();
     setupActionButtons();
-
-    updateStyleSheets();
 }
 
 void LearnCardWidget::setupHeader()
 {
     header_label_ = new QLabel(this);
-    header_label_->setText(tr("Learn"));
+    header_label_->setText(tr("<h2>Learn</h2>"));
     header_label_->setContentsMargins(16, 12, 16, 12);
     main_layout_->addWidget(header_label_);
 }
@@ -119,11 +117,10 @@ void LearnCardWidget::setupActionButtons()
     main_layout_->addWidget(button_container);
 }
 
-void LearnCardWidget::updateStyleSheets()
+void LearnCardWidget::updateStyleSheets(const QColor &header_text_color, const QColor &header_hover_color)
 {
     QPalette palette = QApplication::palette();
     QColor base_color = palette.color(QPalette::Base);
-    QColor text_color = palette.color(QPalette::Text);
     QColor border_color = ColorUtils::themeIsDark()
         ? base_color.lighter(200)
         : base_color.darker(120);
@@ -144,13 +141,14 @@ void LearnCardWidget::updateStyleSheets()
 
     header_label_->setStyleSheet(QStringLiteral(
             "QLabel {"
-            "  font-size: 14px;"
-            "  font-weight: 500;"
             "  color: %1;"
             "  border-bottom: 1px solid %2;"
             "}"
+            "QLabel::hover {"
+            "  color: %3;"
+            "}"
             )
-            .arg(text_color.name(), border_color.name()));
+            .arg(header_text_color.name(), border_color.name(), header_hover_color.name()));
 
     QString link_ss = QStringLiteral(
             "QLabel#learnLink {"

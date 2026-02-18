@@ -978,6 +978,55 @@ Clang + Code Checks:
       - checkhf_conflict.txt
       - html/
 
+ABI Check:
+  extends: .build-ubuntu
+  stage: analysis
+  rules: !reference [.if-plain-merge-request]
+  script:
+    # Install libabigail (TODO: add to wireshark-containers/ubuntu-dev instead)
+    - apt-get update -qq && apt-get install -y -qq abigail-tools > /dev/null
+    # build-ubuntu puts us in `build`.
+    - cd ..
+    # Determine baseline version
+    - MAJOR=$(grep -oP 'set\(PROJECT_MAJOR_VERSION\s+\K\d+' CMakeLists.txt)
+    - MINOR=$(grep -oP 'set\(PROJECT_MINOR_VERSION\s+\K\d+' CMakeLists.txt)
+    - BASELINE_DIR="abi/${MAJOR}.${MINOR}"
+    - echo "Checking ABI against baseline ${MAJOR}.${MINOR}"
+    # Check if baseline exists
+    - |
+      if [ -d "$BASELINE_DIR" ]; then
+        cd build
+        # Build only the libraries we need
+        ninja wsutil wiretap epan
+        cd ..
+        mkdir -p abi_reports
+        # Check each library and capture output
+        echo "Checking libwsutil..."
+        abidiff ${BASELINE_DIR}/libwsutil.abi build/run/libwsutil.so > abi_reports/wsutil.txt 2>&1 || true
+        echo "Checking libwiretap..."
+        abidiff ${BASELINE_DIR}/libwiretap.abi build/run/libwiretap.so > abi_reports/wiretap.txt 2>&1 || true
+        echo "Checking libwireshark..."
+        abidiff ${BASELINE_DIR}/libwireshark.abi build/run/libwireshark.so > abi_reports/wireshark.txt 2>&1 || true
+        # Generate summary report
+        python3 tools/abi-check-report.py abi_reports/ | tee abi_summary.txt
+        # Check for breaking changes
+        if grep -q "BREAKING" abi_summary.txt; then
+          echo ""
+          echo "ABI breaking changes detected. Maintainer approval required to merge."
+          exit 1
+        fi
+      else
+        echo "No ABI baseline found for version ${MAJOR}.${MINOR}"
+        echo "Skipping ABI check - baseline will be created at release time."
+      fi
+  artifacts:
+    when: always
+    paths:
+      - abi_reports/
+      - abi_summary.txt
+    expire_in: 1 week
+  allow_failure: true
+
 No options:
   extends: .build-ubuntu
   rules: !reference [.if-plain-merge-request]

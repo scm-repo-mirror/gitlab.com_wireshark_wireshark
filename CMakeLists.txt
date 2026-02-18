@@ -1845,6 +1845,11 @@ endif()
 # learn about the directory location.
 add_subdirectory( wsutil )
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	# ABI compliance checking (requires all libraries to be defined)
+	include( ABICheck )
+endif()
+
 # doc/ must be added after DATAFILE_DIR is set so that the guides can be
 # copied there for running from the build directory
 add_subdirectory( doc )

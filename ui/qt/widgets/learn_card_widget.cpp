@@ -8,13 +8,15 @@
  */
 
 #include <ui/qt/widgets/learn_card_widget.h>
-#include <ui/qt/utils/tango_colors.h>
+#include <ui/qt/utils/color_utils.h>
 
+#include <QApplication>
 #include <QLabel>
 #include <QPushButton>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QHBoxLayout>
+#include <QFrame>
 
 LearnCardWidget::LearnCardWidget(QWidget *parent) :
     QFrame(parent)
@@ -49,123 +51,170 @@ LearnCardWidget::LearnCardWidget(QWidget *parent) :
     };
 
     setLayout(main_layout_);
+    main_layout_->setContentsMargins(0, 0, 0, 0);
+    main_layout_->setSpacing(0);
 
-    QLabel * learnLabel = new QLabel(this);
-    learnLabel->setText(tr("<h2>Learn</h2>"));
-    learnLabel->setStyleSheet(QStringLiteral(
-            "QLabel {"
-            "  color: %1;"
-            "}"
-            "QLabel::hover {"
-            "  color: %2;"
-            "}"
-            )
-            .arg(QColor(tango_aluminium_4).name())   // Text color
-            .arg(QColor(tango_sky_blue_4).name())    // Hover color
-    );
-    main_layout_->addWidget(learnLabel);
-
+    setupHeader();
     setupLinks();
     setupActionButtons();
 
-    setStyleSheet(QStringLiteral(
-            "LearnCardWidget {"
-            "  background-color: %1;"
-            "  border-radius: 0.5em;"
-            "  padding: 0.1em;"
-            "}"
-            )
-            .arg(QColor(tango_aluminium_1).name())    // Background color
-    );
+    updateStyleSheets();
+}
+
+void LearnCardWidget::setupHeader()
+{
+    header_label_ = new QLabel(this);
+    header_label_->setText(tr("Learn"));
+    header_label_->setContentsMargins(16, 12, 16, 12);
+    main_layout_->addWidget(header_label_);
 }
 
 void LearnCardWidget::setupLinks()
 {
-    QVBoxLayout * linkLayout = new QVBoxLayout();
+    QWidget *link_container = new QWidget(this);
+    link_container->setObjectName("learnLinkContainer");
+    QVBoxLayout *link_layout = new QVBoxLayout(link_container);
+    link_layout->setContentsMargins(16, 8, 16, 8);
+    link_layout->setSpacing(2);
 
-    foreach (const learn_link_t & link, links_) {
-        QLabel * linkLabel = new QLabel(this);
-        linkLabel->setTextFormat(Qt::RichText);
-        linkLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-        linkLabel->setOpenExternalLinks(true);
-        linkLabel->setText(QString("<a href=\"%1\" title=\"%2\">%3</a>")
+    foreach (const learn_link_t &link, links_) {
+        QLabel *link_label = new QLabel(this);
+        link_label->setObjectName("learnLink");
+        link_label->setTextFormat(Qt::RichText);
+        link_label->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        link_label->setOpenExternalLinks(true);
+        link_label->setText(QString("<a href=\"%1\" title=\"%2\">%3</a>")
                            .arg(link.url, link.tooltip, link.label));
-        linkLayout->addWidget(linkLabel);
+        link_label->setContentsMargins(10, 8, 10, 8);
+        link_layout->addWidget(link_label);
     }
-    main_layout_->addLayout(linkLayout);
+
+    main_layout_->addWidget(link_container);
 }
 
 void LearnCardWidget::setupActionButtons()
 {
-    QWidget * buttonWidget = new QWidget(this);
-    buttonWidget->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  background-color: %1;"
-            "  color: %2;"
-            "  border-radius: 0.33em;"
-            "  padding: 0.5em;"
-            "}"
-            "QPushButton::hover {"
-            "  background-color: %3;"
-            "  color: %4;"
-            "}"
-            )
-            .arg(QColor(tango_sky_blue_2).name())    // Background color
-            .arg(QColor(tango_aluminium_6).name())   // Text color
-            .arg(QColor(tango_sky_blue_3).name())    // Hover background color
-            .arg(QColor(tango_aluminium_4).name())   // Hover text color
-    );
+    QWidget *button_container = new QWidget(this);
+    button_container->setObjectName("learnButtonContainer");
+    QHBoxLayout *button_layout = new QHBoxLayout(button_container);
+    button_layout->setContentsMargins(16, 12, 16, 12);
+    button_layout->setSpacing(8);
 
-    QHBoxLayout * buttonLayout = new QHBoxLayout();
-
-    QPushButton * btn1 = new QPushButton(tr("Discord"), this);
-    btn1->setToolTip(tr("Join the Wireshark Discord server to chat with other users and developers."));
-    connect(btn1, &QPushButton::clicked, this, []() {
+    discord_button_ = new QPushButton(tr("Discord"), this);
+    discord_button_->setToolTip(tr("Join the Wireshark Discord server to chat with other users and developers."));
+    discord_button_->setCursor(Qt::PointingHandCursor);
+    connect(discord_button_, &QPushButton::clicked, this, []() {
         QDesktopServices::openUrl(QUrl("https://discord.gg/fT2jvkawGj"));
     });
-    btn1->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  background-color: %1;"
-            "  color: %2;"
-            "  border-radius: 0.33em;"
-            "  padding: 0.5em;"
-            "}"
-            "QPushButton::hover {"
-            "  background-color: %3;"
-            "  color: %4;"
-            "}"
-            )
-            .arg(QColor(tango_sky_blue_2).name())    // Background color
-            .arg(QColor(tango_aluminium_2).name())   // Text color
-            .arg(QColor(tango_sky_blue_3).name())    // Hover background color
-            .arg(QColor(tango_aluminium_4).name())   // Hover text color
-    );
-    buttonLayout->addWidget(btn1);
+    button_layout->addWidget(discord_button_);
 
-    QPushButton * btn2 = new QPushButton(tr("Donate"), this);
-    btn2->setToolTip(tr("Support the Wireshark project by making a donation to the Wireshark Foundation."));
-    connect(btn2, &QPushButton::clicked, this, []() {
-            QDesktopServices::openUrl(QUrl("https://wiresharkfoundation.org/donate/"));
+    donate_button_ = new QPushButton(tr("Donate"), this);
+    donate_button_->setToolTip(tr("Support the Wireshark project by making a donation to the Wireshark Foundation."));
+    donate_button_->setCursor(Qt::PointingHandCursor);
+    connect(donate_button_, &QPushButton::clicked, this, []() {
+        QDesktopServices::openUrl(QUrl("https://wiresharkfoundation.org/donate/"));
     });
-    btn2->setStyleSheet(QStringLiteral(
-            "QPushButton {"
+    button_layout->addWidget(donate_button_);
+
+    main_layout_->addWidget(button_container);
+}
+
+void LearnCardWidget::updateStyleSheets()
+{
+    QPalette palette = QApplication::palette();
+    QColor base_color = palette.color(QPalette::Base);
+    QColor text_color = palette.color(QPalette::Text);
+    QColor border_color = ColorUtils::themeIsDark()
+        ? base_color.lighter(150)
+        : base_color.darker(120);
+    QColor card_bg = ColorUtils::themeIsDark()
+        ? base_color.lighter(120)
+        : base_color.darker(105);
+    QColor hover_bg = ColorUtils::hoverBackground();
+    QString link_style = ColorUtils::themeLinkStyle();
+
+    setStyleSheet(QStringLiteral(
+            "LearnCardWidget {"
             "  background-color: %1;"
-            "  color: %2;"
-            "  border-radius: 0.33em;"
-            "  padding: 0.5em;"
-            "}"
-            "QPushButton::hover {"
-            "  background-color: %3;"
-            "  color: %4;"
+            "  border: 1px solid %2;"
+            "  border-radius: 6px;"
             "}"
             )
-            .arg(QColor(tango_chameleon_2).name())    // Background color
-            .arg(QColor(tango_aluminium_6).name())   // Text color
-            .arg(QColor(tango_chameleon_3).name())    // Hover background color
-            .arg(QColor(tango_aluminium_4).name())   // Hover text color
-    );
-    buttonLayout->addWidget(btn2);
-    buttonWidget->setLayout(buttonLayout);
+            .arg(card_bg.name(), border_color.name()));
 
-    main_layout_->addWidget(buttonWidget);
+    header_label_->setStyleSheet(QStringLiteral(
+            "QLabel {"
+            "  font-size: 14px;"
+            "  font-weight: 500;"
+            "  color: %1;"
+            "  border-bottom: 1px solid %2;"
+            "}"
+            )
+            .arg(text_color.name(), border_color.name()));
+
+    QString link_ss = QStringLiteral(
+            "QLabel#learnLink {"
+            "  border-radius: 4px;"
+            "}"
+            "QLabel#learnLink:hover {"
+            "  background-color: %1;"
+            "}"
+            "%2"
+            )
+            .arg(hover_bg.name(QColor::HexArgb), link_style);
+
+    // Apply to each link label via the container
+    QList<QLabel *> link_labels = findChildren<QLabel *>("learnLink");
+    foreach (QLabel *label, link_labels) {
+        label->setStyleSheet(link_ss);
+    }
+
+    // Discord button: brand purple #5865F2
+    discord_button_->setStyleSheet(QStringLiteral(
+            "QPushButton {"
+            "  background-color: #5865F2;"
+            "  color: white;"
+            "  border: none;"
+            "  border-radius: 6px;"
+            "  padding: 10px 12px;"
+            "  font-weight: 500;"
+            "}"
+            "QPushButton:hover {"
+            "  background-color: #4752C4;"
+            "}"
+            ));
+
+    // Donate button: warm red
+    donate_button_->setStyleSheet(QStringLiteral(
+            "QPushButton {"
+            "  background-color: #C0392B;"
+            "  color: white;"
+            "  border: none;"
+            "  border-radius: 6px;"
+            "  padding: 10px 12px;"
+            "  font-weight: 500;"
+            "}"
+            "QPushButton:hover {"
+            "  background-color: #A93226;"
+            "}"
+            ));
+
+    // Button container top border (separator)
+    QWidget *button_container = findChild<QWidget *>("learnButtonContainer");
+    if (button_container) {
+        button_container->setStyleSheet(QStringLiteral(
+                "QWidget#learnButtonContainer {"
+                "  border-top: 1px solid %1;"
+                "}"
+                )
+                .arg(border_color.name()));
+    }
+}
+
+bool LearnCardWidget::event(QEvent *event)
+{
+    if (event->type() == QEvent::ApplicationPaletteChange) {
+        updateStyleSheets();
+    }
+    return QFrame::event(event);
 }

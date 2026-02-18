@@ -13,6 +13,10 @@
 #include <QWidget>
 #include <QFrame>
 #include <QVBoxLayout>
+#include <QEvent>
+
+class QLabel;
+class QPushButton;
 
 struct learn_link_t {
     QString url;
@@ -25,13 +29,20 @@ class LearnCardWidget : public QFrame {
 public:
     explicit LearnCardWidget(QWidget *parent = nullptr);
 
-private:
+protected:
+    bool event(QEvent *event) override;
 
+private:
     QVBoxLayout *main_layout_;
+    QLabel *header_label_;
+    QPushButton *discord_button_;
+    QPushButton *donate_button_;
     QList<learn_link_t> links_;
 
+    void setupHeader();
     void setupLinks();
     void setupActionButtons();
+    void updateStyleSheets();
 };
 
 #endif //LEARN_CARD_WIDGET_H

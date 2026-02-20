@@ -99,6 +99,7 @@ WelcomePage::WelcomePage(QWidget *parent) :
     welcome_ui_->openFileSectionRecentList->setTextElideMode(Qt::ElideLeft);
 
     connect(mainApp, &MainApplication::appInitialized, this, &WelcomePage::appInitialized);
+    connect(mainApp, &MainApplication::preferencesChanged, this, &WelcomePage::applySidebarPreferences);
     connect(mainApp, &MainApplication::localInterfaceListChanged, this, &WelcomePage::interfaceListChanged);
 #ifdef HAVE_LIBPCAP
     connect(mainApp, &MainApplication::scanLocalInterfaces,
@@ -206,6 +207,21 @@ void WelcomePage::appInitialized()
 
     splash_overlay_->fadeOut();
     splash_overlay_ = NULL;
+
+    applySidebarPreferences();
+}
+
+void WelcomePage::applySidebarPreferences()
+{
+    welcome_ui_->learnSectionCard->setVisible(prefs.gui_welcome_page_sidebar_learn_visible);
+
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerEvents, prefs.gui_welcome_page_sidebar_tips_events);
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, prefs.gui_welcome_page_sidebar_tips_sponsorship);
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, prefs.gui_welcome_page_sidebar_tips_tips);
+
+    if (!prefs.gui_welcome_page_sidebar_tips_visible) {
+        welcome_ui_->tipsSectionCard->setVisible(false);
+    }
 }
 
 #ifdef HAVE_LIBPCAP

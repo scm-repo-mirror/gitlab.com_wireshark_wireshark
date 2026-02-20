@@ -241,6 +241,7 @@ set(WIRESHARK_QT_HEADERS
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_dialog.h
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_frame.h
 	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page.h
+	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page_preferences_frame.h
 	${CMAKE_SOURCE_DIR}/ui/qt/wireshark_dialog.h
 	${CMAKE_SOURCE_DIR}/ui/qt/marker_dialog.h
 )
@@ -489,6 +490,7 @@ set(WIRESHARK_QT_SRC
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_dialog.cpp
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_frame.cpp
 	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page.cpp
+	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page_preferences_frame.cpp
 	${CMAKE_SOURCE_DIR}/ui/qt/wireshark_dialog.cpp
 	${CMAKE_SOURCE_DIR}/ui/qt/marker_dialog.cpp
 )
@@ -610,6 +612,7 @@ set(WIRESHARK_QT_UI
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_dialog.ui
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_frame.ui
 	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page.ui
+	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page_preferences_frame.ui
 )
 
 if(HAVE_PCAP_REMOTE)

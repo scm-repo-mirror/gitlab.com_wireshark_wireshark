@@ -14,6 +14,7 @@
 #include <QColor>
 #include <QString>
 #include <QList>
+#include <QMap>
 #include <QPair>
 #include <QTimer>
 
@@ -42,6 +43,8 @@ public:
     void updateStyleSheets();
     void setCompactMode(bool compact);
     bool isCompactMode() const;
+    void setSlideTypeVisible(BannerSlideType type, bool visible);
+    void applySlideFilter();
 
     QSize sizeHint() const override;
 
@@ -51,9 +54,11 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
 
 private:
+    QList<BannerSlide> all_slides_;
     QList<BannerSlide> slides_;
     int current_slide_;
     bool compact_mode_;
+    QMap<BannerSlideType, bool> slide_type_visible_;
     QTimer *auto_advance_timer_;
 
     void setupSlides();

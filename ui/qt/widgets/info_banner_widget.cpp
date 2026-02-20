@@ -25,7 +25,11 @@ InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     , compact_mode_(false)
     , auto_advance_timer_(new QTimer(this))
 {
+    slide_type_visible_[BannerEvents] = true;
+    slide_type_visible_[BannerSponsorship] = true;
+    slide_type_visible_[BannerTips] = true;
     setupSlides();
+    applySlideFilter();
 
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
@@ -53,7 +57,7 @@ QPair<QColor, QColor> InfoBannerWidget::gradientForType(BannerSlideType type)
 
 void InfoBannerWidget::setupSlides()
 {
-    slides_ = {
+    all_slides_ = {
         {
             BannerEvents,
             tr("Conference"),
@@ -85,6 +89,27 @@ void InfoBannerWidget::setupSlides()
             QStringLiteral("https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html")
         }
     };
+}
+
+void InfoBannerWidget::setSlideTypeVisible(BannerSlideType type, bool visible)
+{
+    slide_type_visible_[type] = visible;
+    applySlideFilter();
+}
+
+void InfoBannerWidget::applySlideFilter()
+{
+    slides_.clear();
+    for (const BannerSlide &slide : all_slides_) {
+        if (slide_type_visible_.value(slide.type, true)) {
+            slides_.append(slide);
+        }
+    }
+    if (current_slide_ >= slides_.size()) {
+        current_slide_ = 0;
+    }
+    setVisible(!slides_.isEmpty());
+    update();
 }
 
 void InfoBannerWidget::advanceSlide()

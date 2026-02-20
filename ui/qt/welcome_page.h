@@ -77,6 +77,7 @@ private slots:
     void on_captureSectionInterfaceFrame_showExtcapOptions(QString device_name, bool startCaptureOnClose);
     void on_captureSectionInterfaceFrame_startCapture(QStringList);
     void captureStarting();
+    void applySidebarPreferences();
 };
 
 #endif // WELCOME_PAGE_H

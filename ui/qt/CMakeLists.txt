@@ -279,6 +279,7 @@ set(WIRESHARK_QT_HEADERS
 	uat_frame.h
 	voip_calls_dialog.h
 	welcome_page.h
+	welcome_page_preferences_frame.h
 	wireless_frame.h
 	wireshark_application.h
 	wireshark_dialog.h
@@ -548,6 +549,7 @@ set(WIRESHARK_QT_SRC
 	uat_frame.cpp
 	voip_calls_dialog.cpp
 	welcome_page.cpp
+	welcome_page_preferences_frame.cpp
 	wireless_frame.cpp
 	wireshark_application.cpp
 	wireshark_dialog.cpp
@@ -689,6 +691,7 @@ set(WIRESHARK_QT_UI
 	uat_frame.ui
 	voip_calls_dialog.ui
 	welcome_page.ui
+	welcome_page_preferences_frame.ui
 	wireless_frame.ui
 	wireshark_main_window.ui
 )

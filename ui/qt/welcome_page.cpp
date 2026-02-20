@@ -204,7 +204,7 @@ void WelcomePage::appInitialized()
 
     welcome_ui_->captureSectionInterfaceFrame->ensureSelectedInterface();
 
-    delete splash_overlay_;
+    splash_overlay_->fadeOut();
     splash_overlay_ = NULL;
 }
 

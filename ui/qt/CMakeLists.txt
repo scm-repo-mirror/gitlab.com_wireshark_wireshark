@@ -689,7 +689,6 @@ set(WIRESHARK_QT_UI
 	uat_frame.ui
 	voip_calls_dialog.ui
 	welcome_page.ui
-	widgets/splash_overlay.ui
 	wireless_frame.ui
 	wireshark_main_window.ui
 )

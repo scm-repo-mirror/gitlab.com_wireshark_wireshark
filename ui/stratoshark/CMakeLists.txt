@@ -610,7 +610,6 @@ set(WIRESHARK_QT_UI
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_dialog.ui
 	${CMAKE_SOURCE_DIR}/ui/qt/uat_frame.ui
 	${CMAKE_SOURCE_DIR}/ui/qt/welcome_page.ui
-	${CMAKE_SOURCE_DIR}/ui/qt/widgets/splash_overlay.ui
 )
 
 if(HAVE_PCAP_REMOTE)

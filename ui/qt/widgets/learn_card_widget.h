@@ -22,6 +22,7 @@ class QPushButton;
 struct learn_link_t {
     QString url;
     QString label;
+    QString short_label;
     QString tooltip;
 };
 
@@ -38,6 +39,7 @@ private:
     ClickableLabel *header_label_;
     QFrame *header_separator_;
     QWidget *link_container_;
+    QWidget *compact_link_container_;
     QPushButton *discord_button_;
     QPushButton *donate_button_;
     QList<learn_link_t> links_;

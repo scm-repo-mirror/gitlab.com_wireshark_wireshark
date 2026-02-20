@@ -24,33 +24,33 @@ LearnCardWidget::LearnCardWidget(QWidget *parent) :
     QFrame(parent)
     , main_layout_(new QVBoxLayout(this))
     , link_container_(nullptr)
+    , compact_link_container_(nullptr)
     , links_collapsed_(false)
 {
     links_ = {
         {
             "https://www.wireshark.org/docs/wsug_html_chunked/",
-            tr("User's Guide"),
-            tr("Read the Wireshark User's Guide online.")
+            tr("User Documentation"),
+            tr("Docs"),
+            tr("Read the Wireshark user documentation online.")
         },
         {
             "https://gitlab.com/wireshark/wireshark/-/wikis/",
+            tr("Wiki"),
             tr("Wiki"),
             tr("Browse the Wireshark Wiki for how-tos and other information.")
         },
         {
             "https://ask.wireshark.org/",
             tr("Questions and Answers"),
+            tr("Q&A"),
             tr("Get answers to your Wireshark questions from the community.")
         },
         {
             "https://www.wireshark.org/lists/",
             tr("Mailing Lists"),
+            tr("Lists"),
             tr("Join the Wireshark mailing lists to discuss Wireshark with other users and developers.")
-        },
-        {
-            "https://sharkfest.wireshark.org/",
-            tr("SharkFest"),
-            tr("Learn more about SharkFest, the annual Wireshark developer and user conference.")
         }
     };
 
@@ -83,6 +83,7 @@ void LearnCardWidget::setupHeader()
 
 void LearnCardWidget::setupLinks()
 {
+    // Full vertical link list
     link_container_ = new QWidget(this);
     link_container_->setObjectName("learnLinkContainer");
     QVBoxLayout *link_layout = new QVBoxLayout(link_container_);
@@ -102,6 +103,29 @@ void LearnCardWidget::setupLinks()
     }
 
     main_layout_->addWidget(link_container_);
+
+    // Compact horizontal link row (shown when collapsed)
+    compact_link_container_ = new QWidget(this);
+    compact_link_container_->setObjectName("learnCompactLinkContainer");
+    QHBoxLayout *compact_layout = new QHBoxLayout(compact_link_container_);
+    compact_layout->setContentsMargins(16, 4, 16, 4);
+    compact_layout->setSpacing(4);
+
+    foreach (const learn_link_t &link, links_) {
+        QLabel *link_label = new QLabel(this);
+        link_label->setObjectName("learnLink");
+        link_label->setTextFormat(Qt::RichText);
+        link_label->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        link_label->setOpenExternalLinks(true);
+        link_label->setText(QString("<a href=\"%1\" title=\"%2\">%3</a>")
+                           .arg(link.url, link.tooltip, link.short_label));
+        link_label->setContentsMargins(4, 4, 4, 4);
+        compact_layout->addWidget(link_label);
+    }
+    compact_layout->addStretch();
+
+    compact_link_container_->setVisible(false);
+    main_layout_->addWidget(compact_link_container_);
 }
 
 void LearnCardWidget::setupActionButtons()
@@ -138,6 +162,8 @@ void LearnCardWidget::setLinksCollapsed(bool collapsed)
     links_collapsed_ = collapsed;
     if (link_container_)
         link_container_->setVisible(!collapsed);
+    if (compact_link_container_)
+        compact_link_container_->setVisible(collapsed);
 }
 
 bool LearnCardWidget::isLinksCollapsed() const

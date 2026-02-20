@@ -40,6 +40,10 @@ public:
     explicit InfoBannerWidget(QWidget *parent = nullptr);
 
     void updateStyleSheets();
+    void setCompactMode(bool compact);
+    bool isCompactMode() const;
+
+    QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -49,6 +53,7 @@ protected:
 private:
     QList<BannerSlide> slides_;
     int current_slide_;
+    bool compact_mode_;
     QTimer *auto_advance_timer_;
 
     void setupSlides();
@@ -61,6 +66,7 @@ private:
     // Layout constants
     static constexpr int kCardWidth = 300;
     static constexpr int kCardHeight = 360;
+    static constexpr int kCardHeightCompact = 180;
     static constexpr int kIllustrationHeight = 120;
     static constexpr int kContentLeftMargin = 16;
     static constexpr int kContentRightMargin = 16;

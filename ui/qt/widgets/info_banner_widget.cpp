@@ -22,6 +22,7 @@
 InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     QFrame(parent)
     , current_slide_(0)
+    , compact_mode_(false)
     , auto_advance_timer_(new QTimer(this))
 {
     setupSlides();
@@ -29,7 +30,9 @@ InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
     setFrameShape(QFrame::NoFrame);
-    setFixedSize(kCardWidth, kCardHeight);
+    setFixedWidth(kCardWidth);
+    setMinimumHeight(kCardHeight);
+    setMaximumHeight(kCardHeight);
 
     connect(auto_advance_timer_, &QTimer::timeout, this, &InfoBannerWidget::advanceSlide);
     auto_advance_timer_->start(kAutoAdvanceMs);
@@ -96,6 +99,28 @@ void InfoBannerWidget::updateStyleSheets()
     update();
 }
 
+void InfoBannerWidget::setCompactMode(bool compact)
+{
+    if (compact_mode_ == compact)
+        return;
+    compact_mode_ = compact;
+    int h = compact_mode_ ? kCardHeightCompact : kCardHeight;
+    setMinimumHeight(h);
+    setMaximumHeight(h);
+    updateGeometry();
+    update();
+}
+
+bool InfoBannerWidget::isCompactMode() const
+{
+    return compact_mode_;
+}
+
+QSize InfoBannerWidget::sizeHint() const
+{
+    return QSize(kCardWidth, compact_mode_ ? kCardHeightCompact : kCardHeight);
+}
+
 void InfoBannerWidget::paintEvent(QPaintEvent * /* event */)
 {
     if (slides_.isEmpty()) return;
@@ -128,29 +153,29 @@ void InfoBannerWidget::paintEvent(QPaintEvent * /* event */)
     painter.setBrush(gradient);
     painter.drawRoundedRect(r, 8, 8);
 
-    // --- Illustration placeholder area ---
-    QRectF illus_rect(0, 0, r.width(), kIllustrationHeight);
-    // Slightly lighter overlay to distinguish illustration zone
-    painter.setBrush(QColor(255, 255, 255, 15));
-    painter.setPen(Qt::NoPen);
-    // Only round top corners by using a clip
-    QPainterPath illus_path;
-    illus_path.addRoundedRect(illus_rect, 8, 8);
-    // Clip off bottom rounding
-    illus_path.addRect(QRectF(0, kIllustrationHeight - 8, r.width(), 8));
-    painter.drawPath(illus_path.simplified());
+    int y;
+    if (!compact_mode_) {
+        // --- Illustration placeholder area ---
+        QRectF illus_rect(0, 0, r.width(), kIllustrationHeight);
+        painter.setBrush(QColor(255, 255, 255, 15));
+        painter.setPen(Qt::NoPen);
+        QPainterPath illus_path;
+        illus_path.addRoundedRect(illus_rect, 8, 8);
+        illus_path.addRect(QRectF(0, kIllustrationHeight - 8, r.width(), 8));
+        painter.drawPath(illus_path.simplified());
 
-    // Placeholder text in illustration area
-    QFont illus_font = font();
-    illus_font.setPixelSize(11);
-    illus_font.setCapitalization(QFont::AllUppercase);
-    illus_font.setLetterSpacing(QFont::AbsoluteSpacing, 2.0);
-    painter.setFont(illus_font);
-    painter.setPen(QColor(255, 255, 255, 80));
-    painter.drawText(illus_rect, Qt::AlignCenter, slide.tag.toUpper() + QStringLiteral(" ILLUSTRATION"));
+        QFont illus_font = font();
+        illus_font.setPixelSize(11);
+        illus_font.setCapitalization(QFont::AllUppercase);
+        illus_font.setLetterSpacing(QFont::AbsoluteSpacing, 2.0);
+        painter.setFont(illus_font);
+        painter.setPen(QColor(255, 255, 255, 80));
+        painter.drawText(illus_rect, Qt::AlignCenter, slide.tag.toUpper() + QStringLiteral(" ILLUSTRATION"));
 
-    // --- Content area below illustration ---
-    int y = kIllustrationHeight + 12;
+        y = kIllustrationHeight + 12;
+    } else {
+        y = 12;
+    }
 
     // Tag / subheader pill
     QFont tag_font = font();
@@ -219,8 +244,8 @@ void InfoBannerWidget::paintEvent(QPaintEvent * /* event */)
 
     y += box_h + 8;
 
-    // --- Body text ---
-    if (!slide.body_text.isEmpty()) {
+    // --- Body text (skip in compact mode) ---
+    if (!compact_mode_ && !slide.body_text.isEmpty()) {
         QFont body_font = font();
         body_font.setPixelSize(10);
         painter.setFont(body_font);
@@ -284,7 +309,8 @@ QRect InfoBannerWidget::buttonRect() const
     QFontMetrics tag_fm(tag_font);
     int pill_h = tag_fm.height() + 6;
 
-    int y = kIllustrationHeight + 12 + pill_h + 8 + 24; // after tag + title
+    int y_start = compact_mode_ ? 12 : (kIllustrationHeight + 12);
+    int y = y_start + pill_h + 8 + 24; // after tag + title
 
     QFont desc_font = font();
     desc_font.setPixelSize(11);
@@ -294,7 +320,7 @@ QRect InfoBannerWidget::buttonRect() const
     int box_h = 10 * 2 + line1_h + (line2_h > 0 ? line2_h + 3 : 0);
     y += box_h + 8;
 
-    if (!slide.body_text.isEmpty()) {
+    if (!compact_mode_ && !slide.body_text.isEmpty()) {
         y += 52;
     }
 

@@ -23,6 +23,8 @@
 LearnCardWidget::LearnCardWidget(QWidget *parent) :
     QFrame(parent)
     , main_layout_(new QVBoxLayout(this))
+    , link_container_(nullptr)
+    , links_collapsed_(false)
 {
     links_ = {
         {
@@ -81,11 +83,11 @@ void LearnCardWidget::setupHeader()
 
 void LearnCardWidget::setupLinks()
 {
-    QWidget *link_container = new QWidget(this);
-    link_container->setObjectName("learnLinkContainer");
-    QVBoxLayout *link_layout = new QVBoxLayout(link_container);
-    link_layout->setContentsMargins(16, 8, 16, 8);
-    link_layout->setSpacing(2);
+    link_container_ = new QWidget(this);
+    link_container_->setObjectName("learnLinkContainer");
+    QVBoxLayout *link_layout = new QVBoxLayout(link_container_);
+    link_layout->setContentsMargins(16, 4, 16, 4);
+    link_layout->setSpacing(0);
 
     foreach (const learn_link_t &link, links_) {
         QLabel *link_label = new QLabel(this);
@@ -95,11 +97,11 @@ void LearnCardWidget::setupLinks()
         link_label->setOpenExternalLinks(true);
         link_label->setText(QString("<a href=\"%1\" title=\"%2\">%3</a>")
                            .arg(link.url, link.tooltip, link.label));
-        link_label->setContentsMargins(10, 8, 10, 8);
+        link_label->setContentsMargins(10, 4, 10, 4);
         link_layout->addWidget(link_label);
     }
 
-    main_layout_->addWidget(link_container);
+    main_layout_->addWidget(link_container_);
 }
 
 void LearnCardWidget::setupActionButtons()
@@ -127,6 +129,20 @@ void LearnCardWidget::setupActionButtons()
     button_layout->addWidget(donate_button_);
 
     main_layout_->addWidget(button_container);
+}
+
+void LearnCardWidget::setLinksCollapsed(bool collapsed)
+{
+    if (links_collapsed_ == collapsed)
+        return;
+    links_collapsed_ = collapsed;
+    if (link_container_)
+        link_container_->setVisible(!collapsed);
+}
+
+bool LearnCardWidget::isLinksCollapsed() const
+{
+    return links_collapsed_;
 }
 
 void LearnCardWidget::updateStyleSheets(const QColor &header_text_color, const QColor &header_hover_color)

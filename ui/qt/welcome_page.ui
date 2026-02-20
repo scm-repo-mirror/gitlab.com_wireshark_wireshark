@@ -209,6 +209,18 @@
         <property name="spacing">
          <number>16</number>
         </property>
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
         <item>
          <widget class="InfoBannerWidget" name="tipsSectionCard">
           <property name="sizePolicy">
@@ -216,18 +228,6 @@
             <horstretch>0</horstretch>
             <verstretch>0</verstretch>
            </sizepolicy>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>300</width>
-            <height>360</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>300</width>
-            <height>360</height>
-           </size>
           </property>
           <property name="frameShape">
            <enum>QFrame::Shape::NoFrame</enum>

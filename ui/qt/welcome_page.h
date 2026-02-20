@@ -55,6 +55,8 @@ private:
 
     SplashOverlay *splash_overlay_;
 
+    void updateSidebarLayout();
+
 signals:
     void startCapture(QStringList ifaces);
     void recentFileActivated(QString cfile);

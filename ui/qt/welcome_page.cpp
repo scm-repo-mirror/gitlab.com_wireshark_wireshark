@@ -299,9 +299,34 @@ void WelcomePage::resizeEvent(QResizeEvent *event)
 {
     if (splash_overlay_)
         splash_overlay_->resize(event->size());
-//    event->accept();
 
     QFrame::resizeEvent(event);
+
+    updateSidebarLayout();
+}
+
+void WelcomePage::updateSidebarLayout()
+{
+    int available = welcome_ui_->sidebarContainer->height();
+    if (available <= 0)
+        return;
+
+    // Sidebar content: InfoBanner + spacing(16) + LearnCard + spacing(16) + spacer
+    // Full:   360 + 16 + 240 + 16 = 632
+    // Medium: 360 + 16 + 112 + 16 = 504
+    const int kFullNeeded = 632;
+    const int kMediumNeeded = 504;
+
+    if (available >= kFullNeeded) {
+        welcome_ui_->learnSectionCard->setLinksCollapsed(false);
+        welcome_ui_->tipsSectionCard->setCompactMode(false);
+    } else if (available >= kMediumNeeded) {
+        welcome_ui_->learnSectionCard->setLinksCollapsed(true);
+        welcome_ui_->tipsSectionCard->setCompactMode(false);
+    } else {
+        welcome_ui_->learnSectionCard->setLinksCollapsed(true);
+        welcome_ui_->tipsSectionCard->setCompactMode(true);
+    }
 }
 
 void WelcomePage::setCaptureFilterText(const QString capture_filter)

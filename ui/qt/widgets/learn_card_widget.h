@@ -30,14 +30,18 @@ class LearnCardWidget : public QFrame {
 public:
     explicit LearnCardWidget(QWidget *parent = nullptr);
     void updateStyleSheets(const QColor &header_text_color, const QColor &header_hover_color);
+    void setLinksCollapsed(bool collapsed);
+    bool isLinksCollapsed() const;
 
 private:
     QVBoxLayout *main_layout_;
     ClickableLabel *header_label_;
     QFrame *header_separator_;
+    QWidget *link_container_;
     QPushButton *discord_button_;
     QPushButton *donate_button_;
     QList<learn_link_t> links_;
+    bool links_collapsed_;
 
     void setupHeader();
     void setupLinks();

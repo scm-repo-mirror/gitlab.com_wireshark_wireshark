@@ -12,12 +12,13 @@
 
 #include <QGraphicsOpacityEffect>
 #include <QPainter>
+#include <QPixmap>
 #include <QPropertyAnimation>
 #include <QRadialGradient>
 
-#include "ui/util.h"
 #include <wsutil/utf8_entities.h>
 #include <ui/qt/utils/color_utils.h>
+#include <app/application_flavor.h>
 
 #ifdef HAVE_LUA
 #include "epan/wslua/init_wslua.h"
@@ -91,8 +92,23 @@ void SplashOverlay::paintEvent(QPaintEvent *)
 
     painter.fillRect(rect(), vignette);
 
-    // --- Progress card ---
-    const int card_w = 320;
+    // --- App logo ---
+    const int logo_size = 64;
+    const int logo_card_gap = 16;
+    QString icon_path = application_flavor_is_wireshark()
+        ? QStringLiteral(":/wsicon/wsicon256.png")
+        : QStringLiteral(":/ssicon/ssicon256.png");
+    QPixmap logo(icon_path);
+    if (!logo.isNull()) {
+        QPixmap scaled = logo.scaled(logo_size, logo_size,
+            Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        int logo_x = (width() - scaled.width()) / 2;
+        int logo_y = static_cast<int>(height() * 0.38) - scaled.height() - logo_card_gap;
+        painter.drawPixmap(logo_x, logo_y, scaled);
+    }
+
+    // --- Progress card (60% of width, minimum 320px) ---
+    const int card_w = qMax(320, static_cast<int>(width() * 0.6));
     const int card_h = 80;
     int card_x = (width() - card_w) / 2;
     int card_y = static_cast<int>(height() * 0.38);

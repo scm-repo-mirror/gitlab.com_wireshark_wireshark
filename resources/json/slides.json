@@ -49,6 +49,50 @@
 			"button_label": "More Tips",
 			"url": "https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html",
 			"image": "tipstricks.png"
+		},
+		{
+			"type": "tips",
+			"tag": "Tip of the Day",
+			"title": "Follow the Stream",
+			"description": "Right-click a packet and select Follow > TCP Stream",
+			"description_sub": "Works with UDP, TLS, and HTTP too",
+			"body_text": "Following a stream reassembles the full conversation between two endpoints, making it easy to read application-layer data.",
+			"button_label": "More Tips",
+			"url": "https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html",
+			"image": "tipstricks.png"
+		},
+		{
+			"type": "tips",
+			"tag": "Tip of the Day",
+			"title": "Coloring Rules",
+			"description": "Customize packet colors by protocol or filter",
+			"description_sub": "View > Coloring Rules",
+			"body_text": "Coloring rules highlight packets that match a display filter, making patterns and anomalies easy to spot at a glance.",
+			"button_label": "More Tips",
+			"url": "https://www.wireshark.org/docs/wsug_html_chunked/ChCustColorizationSection.html",
+			"image": "tipstricks.png"
+		},
+		{
+			"type": "tips",
+			"tag": "Tip of the Day",
+			"title": "Export Specific Packets",
+			"description": "File > Export Specified Packets to save a subset",
+			"description_sub": "Filter first, then export only what you need",
+			"body_text": "Combine display filters with packet export to create small, focused capture files — perfect for sharing in bug reports or with colleagues.",
+			"button_label": "More Tips",
+			"url": "https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html",
+			"image": "tipstricks.png"
+		},
+		{
+			"type": "tips",
+			"tag": "Tip of the Day",
+			"title": "Protocol Statistics",
+			"description": "Statistics > Protocol Hierarchy for traffic overview",
+			"description_sub": "See which protocols dominate your capture",
+			"body_text": "The Protocol Hierarchy window breaks down your capture by protocol, showing packet counts and byte percentages at each layer.",
+			"button_label": "More Tips",
+			"url": "https://www.wireshark.org/docs/wsug_html_chunked/ChStatHierarchy.html",
+			"image": "tipstricks.png"
 		}
 	]
 }

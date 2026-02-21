@@ -9,6 +9,8 @@
 
 #include <ui/qt/widgets/info_banner_widget.h>
 
+#include <QEvent>
+#include <QLocale>
 #include <QPainter>
 #include <QPainterPath>
 #include <QLinearGradient>
@@ -62,6 +64,42 @@ BannerSlideType InfoBannerWidget::typeFromString(const QString &type_str)
     if (type_str == QLatin1String("tips"))
         return BannerTips;
     return static_cast<BannerSlideType>(-1);
+}
+
+QString InfoBannerWidget::resolveI18nField(const QJsonObject &obj,
+                                            const QString &field,
+                                            bool is_custom) const
+{
+    QString value = obj.value(field).toString();
+    if (value.isEmpty())
+        return value;
+
+    if (!is_custom) {
+        // Predefined slides: use Qt translation system
+        return tr(value.toUtf8().constData());
+    }
+
+    // Custom slides: check _i18n map for current locale
+    QString i18n_key = field + QStringLiteral("_i18n");
+    QJsonObject i18n_map = obj.value(i18n_key).toObject();
+    if (!i18n_map.isEmpty()) {
+        QString locale = QLocale().name();           // e.g. "de_DE"
+        QString lang = locale.section('_', 0, 0);    // e.g. "de"
+        if (i18n_map.contains(locale))
+            return i18n_map.value(locale).toString();
+        if (i18n_map.contains(lang))
+            return i18n_map.value(lang).toString();
+    }
+    return value;  // English fallback
+}
+
+void InfoBannerWidget::changeEvent(QEvent *event)
+{
+    if (event && event->type() == QEvent::LanguageChange) {
+        setupSlides();
+        applySlideFilter();
+    }
+    QFrame::changeEvent(event);
 }
 
 QPair<QColor, QColor> InfoBannerWidget::gradientForType(BannerSlideType type) const
@@ -274,10 +312,11 @@ void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path,
             continue;
         }
 
-        QString title = obj.value(QStringLiteral("title")).toString();
-        QString description = obj.value(QStringLiteral("description")).toString();
-        QString url = obj.value(QStringLiteral("url")).toString();
-        if (title.isEmpty() || description.isEmpty() || url.isEmpty()) {
+        // Validate required fields before translation (check raw JSON values)
+        QString raw_title = obj.value(QStringLiteral("title")).toString();
+        QString raw_description = obj.value(QStringLiteral("description")).toString();
+        QString raw_url = obj.value(QStringLiteral("url")).toString();
+        if (raw_title.isEmpty() || raw_description.isEmpty() || raw_url.isEmpty()) {
             qWarning("InfoBannerWidget: slide missing required field (title, description, or url) in %s, skipping",
                      qUtf8Printable(resource_path));
             continue;
@@ -285,13 +324,13 @@ void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path,
 
         BannerSlide slide;
         slide.type = type;
-        slide.tag = obj.value(QStringLiteral("tag")).toString();
-        slide.title = title;
-        slide.description = description;
-        slide.description_sub = obj.value(QStringLiteral("description_sub")).toString();
-        slide.body_text = obj.value(QStringLiteral("body_text")).toString();
-        slide.button_label = obj.value(QStringLiteral("button_label")).toString();
-        slide.url = url;
+        slide.tag = resolveI18nField(obj, QStringLiteral("tag"), is_custom);
+        slide.title = resolveI18nField(obj, QStringLiteral("title"), is_custom);
+        slide.description = resolveI18nField(obj, QStringLiteral("description"), is_custom);
+        slide.description_sub = resolveI18nField(obj, QStringLiteral("description_sub"), is_custom);
+        slide.body_text = resolveI18nField(obj, QStringLiteral("body_text"), is_custom);
+        slide.button_label = resolveI18nField(obj, QStringLiteral("button_label"), is_custom);
+        slide.url = resolveI18nField(obj, QStringLiteral("url"), is_custom);
         slide.image = obj.value(QStringLiteral("image")).toString();
         QString date_from_str = obj.value(QStringLiteral("date_from")).toString();
         if (!date_from_str.isEmpty())

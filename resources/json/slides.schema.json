@@ -148,9 +148,21 @@
 					"type": "string",
 					"format": "date",
 					"description": "ISO 8601 date (YYYY-MM-DD). Slide is hidden after this date."
-				}
+				},
+				"tag_i18n": { "$ref": "#/$defs/i18nMap" },
+				"title_i18n": { "$ref": "#/$defs/i18nMap" },
+				"description_i18n": { "$ref": "#/$defs/i18nMap" },
+				"description_sub_i18n": { "$ref": "#/$defs/i18nMap" },
+				"body_text_i18n": { "$ref": "#/$defs/i18nMap" },
+				"button_label_i18n": { "$ref": "#/$defs/i18nMap" },
+				"url_i18n": { "$ref": "#/$defs/i18nMap" }
 			},
 			"additionalProperties": false
+		},
+		"i18nMap": {
+			"type": "object",
+			"description": "Locale-keyed translations (e.g. {\"de\": \"...\", \"fr\": \"...\"}). Used by custom slides as a fallback when Qt translations are not available.",
+			"additionalProperties": { "type": "string" }
 		}
 	}
 }

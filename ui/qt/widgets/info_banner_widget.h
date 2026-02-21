@@ -19,6 +19,8 @@
 #include <QPair>
 #include <QTimer>
 
+class QJsonObject;
+
 enum BannerSlideType {
     BannerEvents,
     BannerSponsorship,
@@ -66,6 +68,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
     QList<BannerSlide> all_slides_;
@@ -87,6 +90,9 @@ private:
     QColor default_color_end_;
 
     void setupSlides();
+    QString resolveI18nField(const QJsonObject &obj,
+                             const QString &field,
+                             bool is_custom) const;
     void loadSlidesFromResource(const QString &resource_path,
                                 bool is_custom,
                                 QMap<BannerSlideType, SlideTypeConfig> &file_config,

@@ -24,11 +24,16 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+#include <algorithm>
+#include <random>
+
 InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     QFrame(parent)
     , current_slide_(0)
     , compact_mode_(false)
     , auto_advance_timer_(new QTimer(this))
+    , default_color_start_(QColor(0x33, 0x33, 0x33))
+    , default_color_end_(QColor(0x22, 0x22, 0x22))
 {
     slide_type_visible_[BannerEvents] = true;
     slide_type_visible_[BannerSponsorship] = true;
@@ -47,27 +52,124 @@ InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     auto_advance_timer_->start(kAutoAdvanceMs);
 }
 
-QPair<QColor, QColor> InfoBannerWidget::gradientForType(BannerSlideType type)
+BannerSlideType InfoBannerWidget::typeFromString(const QString &type_str)
 {
-    switch (type) {
-    case BannerEvents:
-        return { QColor(0x1a, 0x4a, 0x6e), QColor(0x23, 0x4d, 0x6e) };
-    case BannerSponsorship:
-        return { QColor(0x2d, 0x4a, 0x3e), QColor(0x1e, 0x3a, 0x32) };
-    case BannerTips:
-        return { QColor(0x4a, 0x3d, 0x6e), QColor(0x3a, 0x2d, 0x5e) };
+    if (type_str == QLatin1String("events"))
+        return BannerEvents;
+    if (type_str == QLatin1String("sponsorship"))
+        return BannerSponsorship;
+    if (type_str == QLatin1String("tips"))
+        return BannerTips;
+    return static_cast<BannerSlideType>(-1);
+}
+
+QPair<QColor, QColor> InfoBannerWidget::gradientForType(BannerSlideType type) const
+{
+    if (type_config_.contains(type)) {
+        const SlideTypeConfig &cfg = type_config_[type];
+        if (cfg.color_start.isValid() && cfg.color_end.isValid())
+            return { cfg.color_start, cfg.color_end };
     }
-    return { QColor(0x33, 0x33, 0x33), QColor(0x22, 0x22, 0x22) };
+    return { default_color_start_, default_color_end_ };
 }
 
 void InfoBannerWidget::setupSlides()
 {
     all_slides_.clear();
-    loadSlidesFromResource(QStringLiteral(":/json/slides.json"));
-    loadSlidesFromResource(QStringLiteral(":/json/slides_custom.json"));
+    type_config_.clear();
+    slides_by_type_.clear();
+    type_offsets_.clear();
+
+    // Load predefined slides and config
+    QMap<BannerSlideType, SlideTypeConfig> predefined_config;
+    QMap<BannerSlideType, QList<BannerSlide>> predefined_slides;
+    loadSlidesFromResource(QStringLiteral(":/json/slides.json"), false,
+                           predefined_config, predefined_slides);
+
+    // Load custom slides and config
+    QMap<BannerSlideType, SlideTypeConfig> custom_config;
+    QMap<BannerSlideType, QList<BannerSlide>> custom_slides;
+    loadSlidesFromResource(QStringLiteral(":/json/slides_custom.json"), true,
+                           custom_config, custom_slides);
+
+    // Merge config: start with predefined, overlay custom per type
+    type_config_ = predefined_config;
+    for (auto it = custom_config.constBegin(); it != custom_config.constEnd(); ++it) {
+        BannerSlideType type = it.key();
+        const SlideTypeConfig &cc = it.value();
+        if (type_config_.contains(type)) {
+            SlideTypeConfig &merged = type_config_[type];
+            merged.randomized = cc.randomized;
+            merged.maxdisplay = cc.maxdisplay;
+            // hidden is only valid from custom files
+            merged.hidden = cc.hidden;
+            // Custom colors override if valid
+            if (cc.color_start.isValid())
+                merged.color_start = cc.color_start;
+            if (cc.color_end.isValid())
+                merged.color_end = cc.color_end;
+            // only: custom can only set it if predefined didn't
+            if (!merged.only)
+                merged.only = cc.only;
+        } else {
+            type_config_[type] = cc;
+        }
+    }
+
+    // Merge slides per type, respecting only and hidden flags
+    const QList<BannerSlideType> all_types = { BannerEvents, BannerSponsorship, BannerTips };
+    for (BannerSlideType type : all_types) {
+        const SlideTypeConfig &cfg = type_config_[type];
+
+        // hidden: suppress this type entirely
+        if (cfg.hidden)
+            continue;
+
+        QList<BannerSlide> merged;
+        bool pred_only = predefined_config.contains(type) && predefined_config[type].only;
+        bool cust_only = custom_config.contains(type) && custom_config[type].only;
+
+        if (pred_only) {
+            // slides.json says only: use only predefined slides
+            merged = predefined_slides.value(type);
+        } else if (cust_only) {
+            // custom says only (and predefined didn't): use only custom slides
+            merged = custom_slides.value(type);
+        } else {
+            // Normal merge: predefined + custom
+            merged = predefined_slides.value(type);
+            merged.append(custom_slides.value(type));
+        }
+
+        if (!merged.isEmpty()) {
+            slides_by_type_[type] = merged;
+        }
+    }
+
+    // Randomize per type if configured
+    std::random_device rd;
+    std::mt19937 rng(rd());
+    for (auto it = slides_by_type_.begin(); it != slides_by_type_.end(); ++it) {
+        if (type_config_.value(it.key()).randomized) {
+            std::shuffle(it.value().begin(), it.value().end(), rng);
+        }
+    }
+
+    // Initialize per-type offsets
+    for (auto it = slides_by_type_.constBegin(); it != slides_by_type_.constEnd(); ++it) {
+        type_offsets_[it.key()] = 0;
+    }
+
+    // Populate all_slides_ for backward compat (used by applySlideFilter)
+    for (auto it = slides_by_type_.constBegin(); it != slides_by_type_.constEnd(); ++it) {
+        all_slides_.append(it.value());
+    }
 }
 
-void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path)
+void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path,
+                                               bool is_custom,
+                                               QMap<BannerSlideType, SlideTypeConfig> &file_config,
+                                               QMap<BannerSlideType, QList<BannerSlide>> &file_slides)
 {
     QFile file(resource_path);
     if (!file.exists())
@@ -95,21 +197,78 @@ void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path)
         return;
     }
 
+    // Parse config section
+    QJsonObject config_obj = root.value(QStringLiteral("config")).toObject();
+    if (!config_obj.isEmpty()) {
+        // Parse default colors
+        QJsonObject colors_obj = config_obj.value(QStringLiteral("colors")).toObject();
+        if (colors_obj.contains(QStringLiteral("default"))) {
+            QJsonObject def = colors_obj.value(QStringLiteral("default")).toObject();
+            QColor start(def.value(QStringLiteral("start")).toString());
+            QColor end(def.value(QStringLiteral("end")).toString());
+            if (start.isValid())
+                default_color_start_ = start;
+            if (end.isValid())
+                default_color_end_ = end;
+        }
+
+        // Parse per-type colors
+        const QStringList color_types = { QStringLiteral("events"), QStringLiteral("sponsorship"), QStringLiteral("tips") };
+        for (const QString &type_name : color_types) {
+            if (!colors_obj.contains(type_name))
+                continue;
+            BannerSlideType type = typeFromString(type_name);
+            if (static_cast<int>(type) < 0)
+                continue;
+            QJsonObject cobj = colors_obj.value(type_name).toObject();
+            SlideTypeConfig &cfg = file_config[type];
+            QColor start(cobj.value(QStringLiteral("start")).toString());
+            QColor end(cobj.value(QStringLiteral("end")).toString());
+            if (start.isValid())
+                cfg.color_start = start;
+            if (end.isValid())
+                cfg.color_end = end;
+        }
+
+        // Parse per-type settings
+        QJsonObject types_obj = config_obj.value(QStringLiteral("types")).toObject();
+        for (auto it = types_obj.constBegin(); it != types_obj.constEnd(); ++it) {
+            BannerSlideType type = typeFromString(it.key());
+            if (static_cast<int>(type) < 0) {
+                qWarning("InfoBannerWidget: unknown type \"%s\" in config.types of %s",
+                         qUtf8Printable(it.key()), qUtf8Printable(resource_path));
+                continue;
+            }
+            QJsonObject tobj = it.value().toObject();
+            SlideTypeConfig &cfg = file_config[type];
+            if (tobj.contains(QStringLiteral("randomized")))
+                cfg.randomized = tobj.value(QStringLiteral("randomized")).toBool();
+            if (tobj.contains(QStringLiteral("maxdisplay")))
+                cfg.maxdisplay = tobj.value(QStringLiteral("maxdisplay")).toInt();
+            if (tobj.contains(QStringLiteral("only")))
+                cfg.only = tobj.value(QStringLiteral("only")).toBool();
+            if (is_custom && tobj.contains(QStringLiteral("hidden")))
+                cfg.hidden = tobj.value(QStringLiteral("hidden")).toBool();
+        }
+    }
+
+    // Parse slides
     QJsonArray slides_array = root.value(QStringLiteral("slides")).toArray();
     for (const QJsonValue &val : slides_array) {
         QJsonObject obj = val.toObject();
         QString type_str = obj.value(QStringLiteral("type")).toString();
 
-        BannerSlideType type;
-        if (type_str == QLatin1String("events")) {
-            type = BannerEvents;
-        } else if (type_str == QLatin1String("sponsorship")) {
-            type = BannerSponsorship;
-        } else if (type_str == QLatin1String("tips")) {
-            type = BannerTips;
-        } else {
+        BannerSlideType type = typeFromString(type_str);
+        if (static_cast<int>(type) < 0) {
             qWarning("InfoBannerWidget: unknown slide type \"%s\" in %s, skipping",
                      qUtf8Printable(type_str),
+                     qUtf8Printable(resource_path));
+            continue;
+        }
+
+        // Sponsorship slides in custom files are not allowed
+        if (is_custom && type == BannerSponsorship) {
+            qWarning("InfoBannerWidget: sponsorship slides not allowed in custom file %s, skipping",
                      qUtf8Printable(resource_path));
             continue;
         }
@@ -139,7 +298,7 @@ void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path)
         QString date_until_str = obj.value(QStringLiteral("date_until")).toString();
         if (!date_until_str.isEmpty())
             slide.date_until = QDate::fromString(date_until_str, Qt::ISODate);
-        all_slides_.append(slide);
+        file_slides[type].append(slide);
     }
 }
 
@@ -151,17 +310,8 @@ void InfoBannerWidget::setSlideTypeVisible(BannerSlideType type, bool visible)
 
 void InfoBannerWidget::applySlideFilter()
 {
-    slides_.clear();
-    QDate today = QDate::currentDate();
-    for (const BannerSlide &slide : all_slides_) {
-        if (!slide_type_visible_.value(slide.type, true))
-            continue;
-        if (slide.date_from.isValid() && today < slide.date_from)
-            continue;
-        if (slide.date_until.isValid() && today > slide.date_until)
-            continue;
-        slides_.append(slide);
-    }
+    // Rebuild date-filtered per-type lists, then build the windowed sequence
+    buildSlideSequence();
     if (current_slide_ >= slides_.size()) {
         current_slide_ = 0;
     }
@@ -169,10 +319,68 @@ void InfoBannerWidget::applySlideFilter()
     update();
 }
 
+void InfoBannerWidget::buildSlideSequence()
+{
+    slides_.clear();
+    QDate today = QDate::currentDate();
+
+    // Ordered type iteration for deterministic slide ordering
+    const QList<BannerSlideType> type_order = { BannerEvents, BannerSponsorship, BannerTips };
+
+    for (BannerSlideType type : type_order) {
+        if (!slide_type_visible_.value(type, true))
+            continue;
+        if (!slides_by_type_.contains(type))
+            continue;
+
+        const QList<BannerSlide> &type_slides = slides_by_type_[type];
+
+        // Date-filter
+        QList<BannerSlide> active;
+        for (const BannerSlide &slide : type_slides) {
+            if (slide.date_from.isValid() && today < slide.date_from)
+                continue;
+            if (slide.date_until.isValid() && today > slide.date_until)
+                continue;
+            active.append(slide);
+        }
+
+        if (active.isEmpty())
+            continue;
+
+        int maxdisplay = type_config_.value(type).maxdisplay;
+        if (maxdisplay <= 0 || maxdisplay >= active.size()) {
+            // Show all slides of this type
+            slides_.append(active);
+        } else {
+            // Windowed: take maxdisplay slides starting at offset
+            int offset = type_offsets_.value(type, 0) % active.size();
+            for (int i = 0; i < maxdisplay; ++i) {
+                slides_.append(active[(offset + i) % active.size()]);
+            }
+        }
+    }
+}
+
 void InfoBannerWidget::advanceSlide()
 {
     if (slides_.isEmpty()) return;
-    current_slide_ = (current_slide_ + 1) % static_cast<int>(slides_.size());
+
+    int next = current_slide_ + 1;
+    if (next >= static_cast<int>(slides_.size())) {
+        // Cycle complete — advance per-type offsets and rebuild
+        for (auto it = type_offsets_.begin(); it != type_offsets_.end(); ++it) {
+            BannerSlideType type = it.key();
+            int maxdisplay = type_config_.value(type).maxdisplay;
+            if (maxdisplay > 0) {
+                it.value() += maxdisplay;
+            }
+        }
+        buildSlideSequence();
+        current_slide_ = 0;
+    } else {
+        current_slide_ = next;
+    }
     update();
 }
 

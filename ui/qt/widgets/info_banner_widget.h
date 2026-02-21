@@ -39,6 +39,15 @@ struct BannerSlide {
     QDate date_until;         // slide visible until this date (inclusive), invalid = always
 };
 
+struct SlideTypeConfig {
+    bool randomized = false;
+    int maxdisplay = 0;       // 0 = show all (no limit)
+    bool only = false;        // only slides from this file for this type
+    bool hidden = false;      // suppress this type entirely (custom files only)
+    QColor color_start;
+    QColor color_end;
+};
+
 class InfoBannerWidget : public QFrame {
     Q_OBJECT
 public:
@@ -65,13 +74,28 @@ private:
     QMap<BannerSlideType, bool> slide_type_visible_;
     QTimer *auto_advance_timer_;
 
+    // Per-type configuration (merged from predefined + custom)
+    QMap<BannerSlideType, SlideTypeConfig> type_config_;
+    // Per-type slide lists (date-filtered, after only/hidden processing)
+    QMap<BannerSlideType, QList<BannerSlide>> slides_by_type_;
+    // Per-type rotation offset for maxdisplay windowing
+    QMap<BannerSlideType, int> type_offsets_;
+    // Default gradient colors (for types not in config)
+    QColor default_color_start_;
+    QColor default_color_end_;
+
     void setupSlides();
-    void loadSlidesFromResource(const QString &resource_path);
+    void loadSlidesFromResource(const QString &resource_path,
+                                bool is_custom,
+                                QMap<BannerSlideType, SlideTypeConfig> &file_config,
+                                QMap<BannerSlideType, QList<BannerSlide>> &file_slides);
+    void buildSlideSequence();
     void advanceSlide();
-    static QPair<QColor, QColor> gradientForType(BannerSlideType type);
+    QPair<QColor, QColor> gradientForType(BannerSlideType type) const;
     int dotHitTest(const QPoint &pos) const;
     QRect dotRect(int index) const;
     QRect buttonRect() const;
+    static BannerSlideType typeFromString(const QString &type_str);
 
     // Layout constants
     static constexpr int kCardWidth = 300;

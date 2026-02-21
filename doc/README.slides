@@ -12,12 +12,13 @@ developers can add custom slides.
 Source Files
 ------------
 
-  resources/json/slides.json        Default slide deck (shipped in source tree)
-  resources/json/banners/           Banner images referenced by slides
-  ui/qt/widgets/info_banner_widget.h    BannerSlide struct and widget
-  ui/qt/widgets/info_banner_widget.cpp  JSON loading and rendering logic
-  ui/qt/CMakeLists.txt              QRC generation (Wireshark)
-  ui/stratoshark/CMakeLists.txt     QRC generation (Stratoshark)
+  resources/json/slides.json          Default slide deck (shipped in source tree)
+  resources/json/slides.schema.json   JSON Schema for validation
+  resources/json/banners/             Banner images referenced by slides
+  ui/qt/widgets/info_banner_widget.h      BannerSlide struct and widget
+  ui/qt/widgets/info_banner_widget.cpp    JSON loading and rendering logic
+  ui/qt/CMakeLists.txt                QRC generation (Wireshark)
+  ui/stratoshark/CMakeLists.txt       QRC generation (Stratoshark)
 
 
 JSON Schema
@@ -27,6 +28,20 @@ Slide files use the following structure:
 
   {
       "schema_version": 1,
+      "$schema": "slides.schema.json",
+      "config": {
+          "colors": {
+              "default": { "start": "#333333", "end": "#222222" },
+              "events": { "start": "#1a4a6e", "end": "#234d6e" },
+              "sponsorship": { "start": "#2d4a3e", "end": "#1e3a32" },
+              "tips": { "start": "#4a3d6e", "end": "#3a2d5e" }
+          },
+          "types": {
+              "events": { "randomized": false, "maxdisplay": 0, "only": false },
+              "sponsorship": { "randomized": false, "maxdisplay": 0 },
+              "tips": { "randomized": true, "maxdisplay": 3, "only": false }
+          }
+      },
       "slides": [
           {
               "type": "events",
@@ -44,16 +59,68 @@ Slide files use the following structure:
       ]
   }
 
-Field reference:
+A formal JSON Schema is available in resources/json/slides.schema.json
+for editor-based and CI validation.
+
+
+Top-level fields:
 
   schema_version  Required. Must be 1 (or higher for future extensions).
+  config          Optional. Configuration section (see below).
   slides          Required. Array of slide objects.
+
+
+Config Section
+--------------
+
+The optional "config" section controls slide display behavior.
+
+config.colors:
+
+  Per-type gradient color overrides. Each entry has "start" and "end"
+  color strings in #RRGGBB format. The "default" entry provides fallback
+  colors for types without explicit colors.
+
+  Available keys: "default", "events", "sponsorship", "tips".
+
+config.types:
+
+  Per-type display settings. Available keys: "events", "sponsorship",
+  "tips". Each entry supports:
+
+  randomized    Boolean (default false). When true, slides of this type
+                are shuffled at startup before maxdisplay windowing.
+                Mixes custom and predefined slides.
+
+  maxdisplay    Integer (default 0 = show all). Maximum slides of this
+                type shown per rotation cycle. After one full cycle
+                through all displayed slides, the window advances.
+                Example: maxdisplay=2 with 5 slides shows slides 1-2
+                in cycle 1, slides 3-4 in cycle 2, slides 5-1 in
+                cycle 3, etc.
+
+  only          Boolean (default false). When true, only slides from
+                this file are used for this type. Priority rules:
+                slides.json always wins — if slides.json sets only=true,
+                custom slides of that type are ignored. Only if
+                slides.json does NOT set only=true can a custom file's
+                only=true take effect (using only custom slides).
+
+  hidden        Boolean (default false). Only valid in custom files.
+                When true, that type is suppressed entirely (no slides
+                shown for it). Allows company builds to hide predefined
+                types like sponsorship.
+
+All config fields are optional. Missing values use defaults.
+
 
 Per-slide fields:
 
   type            Required. One of: "events", "sponsorship", "tips".
                   Maps to BannerSlideType enum. Unknown types are skipped
-                  with a warning.
+                  with a warning. Note that "sponsorship" is reserved for
+                  the predefined slides.json and cannot be used in custom
+                  slide files.
   title           Required. Main heading text.
   description     Required. Primary text shown in the highlight box.
   url             Required. Target URL opened when the slide or button
@@ -101,8 +168,8 @@ Custom Slides for Distributors
 ------------------------------
 
 Distributors and packagers can inject additional slides at build time
-without modifying the source tree. Custom slides are appended after
-the default slides (additive merge).
+without modifying the source tree. Custom slides are merged with the
+default slides per type, respecting config flags.
 
 CMake cache variable:
 
@@ -121,6 +188,14 @@ Custom slides can reference images that are already in
 resources/json/banners/, or distributors can add their own images
 to that directory before building.
 
+Restrictions for custom files:
+
+  - Sponsorship slides are not allowed in custom files. Any sponsorship
+    slides are skipped with a warning during loading.
+  - The "hidden" flag in config.types is only valid in custom files.
+  - The "only" flag in a custom file only takes effect for a type if
+    the predefined slides.json does NOT set only=true for that type.
+
 Content policy: Custom slides in publicly distributed binaries (e.g.
 Linux distribution packages) must adhere to the Wireshark Code of
 Conduct. Slides must not link to deceptive downloads, trick users
@@ -132,6 +207,15 @@ Example custom_slides.json:
 
   {
       "schema_version": 1,
+      "config": {
+          "colors": {
+              "tips": { "start": "#5a4d7e", "end": "#4a3d6e" }
+          },
+          "types": {
+              "tips": { "maxdisplay": 2 },
+              "sponsorship": { "hidden": true }
+          }
+      },
       "slides": [
           {
               "type": "events",

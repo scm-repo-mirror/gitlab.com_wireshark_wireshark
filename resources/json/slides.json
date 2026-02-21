@@ -1,5 +1,19 @@
 {
 	"schema_version": 1,
+	"$schema": "slides.schema.json",
+	"config": {
+		"colors": {
+			"default": { "start": "#333333", "end": "#222222" },
+			"events": { "start": "#1a4a6e", "end": "#234d6e" },
+			"sponsorship": { "start": "#2d4a3e", "end": "#1e3a32" },
+			"tips": { "start": "#4a3d6e", "end": "#3a2d5e" }
+		},
+		"types": {
+			"events": { "randomized": false, "maxdisplay": 0, "only": false },
+			"sponsorship": { "randomized": true, "maxdisplay": 1 },
+			"tips": { "randomized": true, "maxdisplay": 3, "only": false }
+		}
+	},
 	"slides": [
 		{
 			"type": "events",

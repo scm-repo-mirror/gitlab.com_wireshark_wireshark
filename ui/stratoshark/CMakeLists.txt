@@ -672,6 +672,25 @@ add_custom_command(
 		${CMAKE_SOURCE_DIR}/AUTHORS
 )
 
+# Generate translatable strings from slides.json for lupdate
+add_custom_command(
+	OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/slide_tr_strings.cpp
+	COMMAND ${Python3_EXECUTABLE}
+		${CMAKE_SOURCE_DIR}/resources/json/generate_slide_translations.py
+		${CMAKE_SOURCE_DIR}/resources/json/slides.json
+		${CMAKE_CURRENT_BINARY_DIR}/slide_tr_strings.cpp
+		InfoBannerWidget
+	DEPENDS
+		${CMAKE_SOURCE_DIR}/resources/json/slides.json
+		${CMAKE_SOURCE_DIR}/resources/json/generate_slide_translations.py
+	COMMENT "Generating slide translation strings for lupdate"
+)
+set_source_files_properties(
+	${CMAKE_CURRENT_BINARY_DIR}/slide_tr_strings.cpp
+	PROPERTIES
+	COMPILE_FLAGS "-Wno-unused-variable"
+)
+
 # JSON data resources
 set(_json_qrc_files
 	"        <file alias=\"slides.json\">${CMAKE_SOURCE_DIR}/resources/json/slides.json</file>\n")
@@ -775,6 +794,9 @@ add_library(ui_stratoshark OBJECT
 	${STRATOSHARK_MANAGER_SRCS}
 	${STRATOSHARK_UTILS_SRCS}
 	${STRATOSHARK_MODEL_SRCS}
+
+	# Generated translation markers for slides.json (lupdate only)
+	${CMAKE_CURRENT_BINARY_DIR}/slide_tr_strings.cpp
 
 	# For AUTOUIC and AUTORCC.
 	${STRATOSHARK_QT_UI}

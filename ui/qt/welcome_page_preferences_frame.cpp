@@ -26,12 +26,14 @@ WelcomePagePreferencesFrame::WelcomePagePreferencesFrame(QWidget *parent) :
     pref_tips_events_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_events);
     pref_tips_sponsorship_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_sponsorship);
     pref_tips_tips_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_tips);
+    pref_tips_interval_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_interval);
 
     ui->learnVisibleCheckBox->setChecked(prefs_get_bool_value(pref_learn_visible_, pref_stashed));
     ui->tipsVisibleCheckBox->setChecked(prefs_get_bool_value(pref_tips_visible_, pref_stashed));
     ui->tipsEventsCheckBox->setChecked(prefs_get_bool_value(pref_tips_events_, pref_stashed));
     ui->tipsSponsorshipCheckBox->setChecked(prefs_get_bool_value(pref_tips_sponsorship_, pref_stashed));
     ui->tipsTipsCheckBox->setChecked(prefs_get_bool_value(pref_tips_tips_, pref_stashed));
+    ui->tipsIntervalSpinBox->setValue(prefs_get_uint_value(pref_tips_interval_, pref_stashed));
 
     updateTipsSubCheckboxes();
 }
@@ -75,6 +77,11 @@ void WelcomePagePreferencesFrame::on_tipsTipsCheckBox_toggled(bool checked)
     prefs_set_bool_value(pref_tips_tips_, checked, pref_stashed);
 }
 
+void WelcomePagePreferencesFrame::on_tipsIntervalSpinBox_valueChanged(int value)
+{
+    prefs_set_uint_value(pref_tips_interval_, static_cast<unsigned>(value), pref_stashed);
+}
+
 void WelcomePagePreferencesFrame::on_restoreButtonBox_clicked(QAbstractButton *)
 {
     reset_stashed_pref(pref_learn_visible_);
@@ -82,12 +89,14 @@ void WelcomePagePreferencesFrame::on_restoreButtonBox_clicked(QAbstractButton *)
     reset_stashed_pref(pref_tips_events_);
     reset_stashed_pref(pref_tips_sponsorship_);
     reset_stashed_pref(pref_tips_tips_);
+    reset_stashed_pref(pref_tips_interval_);
 
     ui->learnVisibleCheckBox->setChecked(prefs_get_bool_value(pref_learn_visible_, pref_stashed));
     ui->tipsVisibleCheckBox->setChecked(prefs_get_bool_value(pref_tips_visible_, pref_stashed));
     ui->tipsEventsCheckBox->setChecked(prefs_get_bool_value(pref_tips_events_, pref_stashed));
     ui->tipsSponsorshipCheckBox->setChecked(prefs_get_bool_value(pref_tips_sponsorship_, pref_stashed));
     ui->tipsTipsCheckBox->setChecked(prefs_get_bool_value(pref_tips_tips_, pref_stashed));
+    ui->tipsIntervalSpinBox->setValue(prefs_get_uint_value(pref_tips_interval_, pref_stashed));
 
     updateTipsSubCheckboxes();
 }

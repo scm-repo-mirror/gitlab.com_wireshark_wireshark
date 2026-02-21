@@ -3639,6 +3639,12 @@ prefs_register_modules(void)
                                    "Show tip-of-the-day slides in the Tips carousel.",
                                    &prefs.gui_welcome_page_sidebar_tips_tips);
 
+    prefs_register_uint_preference(gui_module, "welcome_page.tips_interval",
+                                   "Slide auto-advance interval",
+                                   "Number of seconds between automatic slide transitions on the Welcome Page.",
+                                   10,
+                                   &prefs.gui_welcome_page_sidebar_tips_interval);
+
     /* User Interface : Layout */
     gui_layout_module = prefs_register_subtree(gui_module, prefs_modules, "Layout", "Layout", gui_layout_callback);
     /* Adjust the preference effects of layout GUI for better handling of preferences at Wireshark (GUI) level */
@@ -4469,6 +4475,7 @@ prefs_set_global_defaults(wmem_allocator_t* pref_scope, const char** col_fmt, in
     prefs.gui_welcome_page_sidebar_tips_events = true;
     prefs.gui_welcome_page_sidebar_tips_sponsorship = true;
     prefs.gui_welcome_page_sidebar_tips_tips = true;
+    prefs.gui_welcome_page_sidebar_tips_interval = 8;
     prefs.gui_layout_type            = layout_type_2;
     prefs.gui_layout_content_1       = layout_pane_content_plist;
     prefs.gui_layout_content_2       = layout_pane_content_pdetails;

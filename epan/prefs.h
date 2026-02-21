@@ -218,6 +218,7 @@ typedef struct _e_prefs {
   bool         gui_welcome_page_sidebar_tips_events;
   bool         gui_welcome_page_sidebar_tips_sponsorship;
   bool         gui_welcome_page_sidebar_tips_tips;
+  unsigned     gui_welcome_page_sidebar_tips_interval;
   layout_type_e gui_layout_type;
   layout_pane_content_e gui_layout_content_1;
   layout_pane_content_e gui_layout_content_2;

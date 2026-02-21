@@ -35,6 +35,7 @@ private:
     pref_t *pref_tips_events_;
     pref_t *pref_tips_sponsorship_;
     pref_t *pref_tips_tips_;
+    pref_t *pref_tips_interval_;
 
     void updateTipsSubCheckboxes();
 
@@ -44,6 +45,7 @@ private slots:
     void on_tipsEventsCheckBox_toggled(bool checked);
     void on_tipsSponsorshipCheckBox_toggled(bool checked);
     void on_tipsTipsCheckBox_toggled(bool checked);
+    void on_tipsIntervalSpinBox_valueChanged(int value);
     void on_restoreButtonBox_clicked(QAbstractButton *button);
 };
 

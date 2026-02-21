@@ -32,6 +32,7 @@ InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     , current_slide_(0)
     , compact_mode_(false)
     , auto_advance_timer_(new QTimer(this))
+    , auto_advance_ms_(kDefaultAutoAdvanceMs)
     , default_color_start_(QColor(0x33, 0x33, 0x33))
     , default_color_end_(QColor(0x22, 0x22, 0x22))
 {
@@ -49,7 +50,7 @@ InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     setMaximumHeight(kCardHeight);
 
     connect(auto_advance_timer_, &QTimer::timeout, this, &InfoBannerWidget::advanceSlide);
-    auto_advance_timer_->start(kAutoAdvanceMs);
+    auto_advance_timer_->start(auto_advance_ms_);
 }
 
 BannerSlideType InfoBannerWidget::typeFromString(const QString &type_str)
@@ -306,6 +307,16 @@ void InfoBannerWidget::setSlideTypeVisible(BannerSlideType type, bool visible)
 {
     slide_type_visible_[type] = visible;
     applySlideFilter();
+}
+
+void InfoBannerWidget::setAutoAdvanceInterval(unsigned seconds)
+{
+    int ms = static_cast<int>(seconds) * 1000;
+    if (ms < 1000)
+        ms = 1000;
+    auto_advance_ms_ = ms;
+    if (auto_advance_timer_->isActive())
+        auto_advance_timer_->start(auto_advance_ms_);
 }
 
 void InfoBannerWidget::applySlideFilter()
@@ -695,7 +706,7 @@ void InfoBannerWidget::mousePressEvent(QMouseEvent *event)
     int dot_index = dotHitTest(event->pos());
     if (dot_index >= 0 && dot_index != current_slide_) {
         current_slide_ = dot_index;
-        auto_advance_timer_->start(kAutoAdvanceMs);
+        auto_advance_timer_->start(auto_advance_ms_);
         update();
         return;
     }

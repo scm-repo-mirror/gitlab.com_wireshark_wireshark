@@ -57,6 +57,7 @@ public:
     void setCompactMode(bool compact);
     bool isCompactMode() const;
     void setSlideTypeVisible(BannerSlideType type, bool visible);
+    void setAutoAdvanceInterval(unsigned seconds);
     void applySlideFilter();
 
     QSize sizeHint() const override;
@@ -73,6 +74,7 @@ private:
     bool compact_mode_;
     QMap<BannerSlideType, bool> slide_type_visible_;
     QTimer *auto_advance_timer_;
+    int auto_advance_ms_;
 
     // Per-type configuration (merged from predefined + custom)
     QMap<BannerSlideType, SlideTypeConfig> type_config_;
@@ -107,7 +109,7 @@ private:
     static constexpr int kDotRadius = 4;
     static constexpr int kDotSpacing = 12;
     static constexpr int kDotBottomMargin = 14;
-    static constexpr int kAutoAdvanceMs = 10000;
+    static constexpr int kDefaultAutoAdvanceMs = 8000;
 };
 
 #endif // INFO_BANNER_WIDGET_H

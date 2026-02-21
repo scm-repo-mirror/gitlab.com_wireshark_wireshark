@@ -219,6 +219,8 @@ void WelcomePage::applySidebarPreferences()
     welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, prefs.gui_welcome_page_sidebar_tips_sponsorship);
     welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, prefs.gui_welcome_page_sidebar_tips_tips);
 
+    welcome_ui_->tipsSectionCard->setAutoAdvanceInterval(prefs.gui_welcome_page_sidebar_tips_interval);
+
     if (!prefs.gui_welcome_page_sidebar_tips_visible) {
         welcome_ui_->tipsSectionCard->setVisible(false);
     }

@@ -387,9 +387,9 @@ ignored.
 IMPORTANT: Custom slides in publicly distributed binaries (e.g. Linux
 distribution packages) must adhere to the
 https://www.wireshark.org/conduct.html[Wireshark Code of Conduct]. Slides must
-not advertise paid products or services, link to downloads that require payment,
+not link to deceptive downloads, trick users into purchasing unrelated products,
 or otherwise exploit or mislead users. The welcome page is a trust surface --
-users expect it to be helpful and community-oriented, not commercial.
+users expect its content to be relevant and honest.
 
 See also _doc/README.slides_ for a standalone reference.
 

@@ -123,10 +123,10 @@ to that directory before building.
 
 Content policy: Custom slides in publicly distributed binaries (e.g.
 Linux distribution packages) must adhere to the Wireshark Code of
-Conduct. Slides must not advertise paid products or services, link to
-downloads that require payment, or otherwise exploit or mislead users.
-The welcome page is a trust surface — users expect it to be helpful
-and community-oriented, not commercial.
+Conduct. Slides must not link to deceptive downloads, trick users
+into purchasing unrelated products, or otherwise exploit or mislead
+users. The welcome page is a trust surface — users expect its content
+to be relevant and honest.
 
 Example custom_slides.json:
 

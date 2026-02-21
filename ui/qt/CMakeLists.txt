@@ -753,14 +753,14 @@ add_custom_command(
 set(_json_qrc_files
 	"        <file alias=\"slides.json\">${CMAKE_SOURCE_DIR}/resources/json/slides.json</file>\n")
 if(CUSTOM_SLIDES_JSON AND EXISTS "${CUSTOM_SLIDES_JSON}")
-	set(_json_qrc_files "${_json_qrc_files}"
+	string(APPEND _json_qrc_files
 		"        <file alias=\"slides_custom.json\">${CUSTOM_SLIDES_JSON}</file>\n")
 	message(STATUS "Custom banner slides: ${CUSTOM_SLIDES_JSON}")
 endif()
 file(GLOB _banner_images "${CMAKE_SOURCE_DIR}/resources/json/banners/*")
 foreach(_img ${_banner_images})
 	get_filename_component(_img_name "${_img}" NAME)
-	set(_json_qrc_files "${_json_qrc_files}"
+	string(APPEND _json_qrc_files
 		"        <file alias=\"banners/${_img_name}\">${_img}</file>\n")
 endforeach()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/json_resource.qrc"

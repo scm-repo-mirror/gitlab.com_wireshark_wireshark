@@ -17,6 +17,7 @@
 #include <QUrl>
 #include <QFont>
 #include <QFontMetrics>
+#include <QPixmap>
 #include <QtMath>
 #include <QFile>
 #include <QJsonDocument>
@@ -227,22 +228,54 @@ void InfoBannerWidget::paintEvent(QPaintEvent * /* event */)
 
     int y;
     if (!compact_mode_) {
-        // --- Illustration placeholder area ---
+        // --- Illustration area ---
         QRectF illus_rect(0, 0, r.width(), kIllustrationHeight);
-        painter.setBrush(QColor(255, 255, 255, 15));
-        painter.setPen(Qt::NoPen);
-        QPainterPath illus_path;
-        illus_path.addRoundedRect(illus_rect, 8, 8);
-        illus_path.addRect(QRectF(0, kIllustrationHeight - 8, r.width(), 8));
-        painter.drawPath(illus_path.simplified());
 
-        QFont illus_font = font();
-        illus_font.setPixelSize(11);
-        illus_font.setCapitalization(QFont::AllUppercase);
-        illus_font.setLetterSpacing(QFont::AbsoluteSpacing, 2.0);
-        painter.setFont(illus_font);
-        painter.setPen(QColor(255, 255, 255, 80));
-        painter.drawText(illus_rect, Qt::AlignCenter, slide.tag.toUpper() + QStringLiteral(" ILLUSTRATION"));
+        // Top-rounded, flat-bottom clip shape
+        QPainterPath clip_path;
+        clip_path.moveTo(8, 0);
+        clip_path.arcTo(QRectF(0, 0, 16, 16), 90, 90);
+        clip_path.lineTo(0, kIllustrationHeight);
+        clip_path.lineTo(r.width(), kIllustrationHeight);
+        clip_path.lineTo(r.width(), 8);
+        clip_path.arcTo(QRectF(r.width() - 16, 0, 16, 16), 0, 90);
+        clip_path.closeSubpath();
+
+        bool has_image = false;
+        if (!slide.image.isEmpty()) {
+            QString image_path = QStringLiteral(":/json/banners/") + slide.image;
+            QPixmap pixmap(image_path);
+            if (!pixmap.isNull()) {
+                has_image = true;
+                painter.save();
+                painter.setClipPath(clip_path);
+                QPixmap scaled = pixmap.scaled(
+                    static_cast<int>(illus_rect.width()) * devicePixelRatio(),
+                    static_cast<int>(illus_rect.height()) * devicePixelRatio(),
+                    Qt::KeepAspectRatioByExpanding,
+                    Qt::SmoothTransformation);
+                scaled.setDevicePixelRatio(devicePixelRatio());
+                int offset_x = static_cast<int>((illus_rect.width() - scaled.width() / devicePixelRatio()) / 2.0);
+                int offset_y = static_cast<int>((illus_rect.height() - scaled.height() / devicePixelRatio()) / 2.0);
+                painter.drawPixmap(offset_x, offset_y, scaled);
+                painter.restore();
+            }
+        }
+
+        if (!has_image) {
+            // Generic semi-transparent overlay as fallback
+            painter.setBrush(QColor(255, 255, 255, 15));
+            painter.setPen(Qt::NoPen);
+            painter.drawPath(clip_path);
+
+            QFont illus_font = font();
+            illus_font.setPixelSize(11);
+            illus_font.setCapitalization(QFont::AllUppercase);
+            illus_font.setLetterSpacing(QFont::AbsoluteSpacing, 2.0);
+            painter.setFont(illus_font);
+            painter.setPen(QColor(255, 255, 255, 80));
+            painter.drawText(illus_rect, Qt::AlignCenter, slide.tag.toUpper());
+        }
 
         y = kIllustrationHeight + 12;
     } else {

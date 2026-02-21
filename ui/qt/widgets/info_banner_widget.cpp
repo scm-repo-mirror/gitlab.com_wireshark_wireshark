@@ -114,15 +114,24 @@ void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path)
             continue;
         }
 
+        QString title = obj.value(QStringLiteral("title")).toString();
+        QString description = obj.value(QStringLiteral("description")).toString();
+        QString url = obj.value(QStringLiteral("url")).toString();
+        if (title.isEmpty() || description.isEmpty() || url.isEmpty()) {
+            qWarning("InfoBannerWidget: slide missing required field (title, description, or url) in %s, skipping",
+                     qUtf8Printable(resource_path));
+            continue;
+        }
+
         BannerSlide slide;
         slide.type = type;
         slide.tag = obj.value(QStringLiteral("tag")).toString();
-        slide.title = obj.value(QStringLiteral("title")).toString();
-        slide.description = obj.value(QStringLiteral("description")).toString();
+        slide.title = title;
+        slide.description = description;
         slide.description_sub = obj.value(QStringLiteral("description_sub")).toString();
         slide.body_text = obj.value(QStringLiteral("body_text")).toString();
         slide.button_label = obj.value(QStringLiteral("button_label")).toString();
-        slide.url = obj.value(QStringLiteral("url")).toString();
+        slide.url = url;
         slide.image = obj.value(QStringLiteral("image")).toString();
         QString date_from_str = obj.value(QStringLiteral("date_from")).toString();
         if (!date_from_str.isEmpty())

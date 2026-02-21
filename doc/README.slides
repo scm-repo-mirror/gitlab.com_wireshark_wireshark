@@ -54,16 +54,16 @@ Per-slide fields:
   type            Required. One of: "events", "sponsorship", "tips".
                   Maps to BannerSlideType enum. Unknown types are skipped
                   with a warning.
+  title           Required. Main heading text.
+  description     Required. Primary text shown in the highlight box.
+  url             Required. Target URL opened when the slide or button
+                  is clicked.
   tag             Optional. Short label shown as a pill/badge above the
                   title (e.g. "Conference", "Tip of the Day").
-  title           Optional. Main heading text.
-  description     Optional. Primary text shown in the highlight box.
   description_sub Optional. Secondary line in the highlight box.
   body_text       Optional. Additional paragraph below the highlight box.
                   Only visible in non-compact mode.
   button_label    Optional. Text for the action button.
-  url             Optional. Target URL opened when the slide or button
-                  is clicked.
   image           Optional. Filename of a banner image, resolved at
                   runtime under :/json/banners/. If empty or missing,
                   a generic semi-transparent overlay is shown instead.
@@ -72,8 +72,10 @@ Per-slide fields:
   date_until      Optional. ISO 8601 date (YYYY-MM-DD). The slide is
                   hidden after this date.
 
-Omitted optional fields default to empty strings (or no date constraint
-for date_from/date_until). Slides without date fields are always visible.
+Slides missing any required field (type, title, description, url) are
+skipped with a warning. Omitted optional fields default to empty strings
+(or no date constraint for date_from/date_until). Slides without date
+fields are always visible.
 
 Slide strings are intentionally not translatable. Content changes
 frequently and translation lag would be worse than untranslated text.
@@ -88,7 +90,7 @@ embedded in the Qt resource system under the :/json/banners/ prefix.
 
 No CMake changes are needed when adding or removing images.
 
-Recommended image dimensions: 600x240 pixels (2x the logical 300x120
+Recommended image dimensions: 900x360 pixels (3x the logical 300x120
 display area, suitable for HiDPI/Retina). The image is scaled to fill
 the illustration area and center-cropped. Top corners are rounded with
 an 8px radius, so avoid placing critical content in the top ~10px

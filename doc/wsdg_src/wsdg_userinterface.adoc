@@ -345,9 +345,10 @@ Slide files use the following structure:
 }
 ----
 
-The `type` field is required and must be one of `"events"`, `"sponsorship"`, or
-`"tips"`. All other fields are optional and default to empty strings. Unknown
-types are skipped with a warning.
+The `type`, `title`, `description`, and `url` fields are required. Slides missing
+any of these are skipped with a warning. The `type` must be one of `"events"`,
+`"sponsorship"`, or `"tips"`. All other fields are optional and default to empty
+strings.
 
 The `image` field is a filename resolved at runtime under `:/json/banners/`. If
 empty or missing, a generic semi-transparent overlay is shown instead.
@@ -361,7 +362,7 @@ field removes that constraint.
 1. Edit _resources/json/slides.json_ and add a new entry to the `slides` array.
 
 2. If the slide needs a banner image, place the file in _resources/json/banners/_.
-   Recommended dimensions are 600x240 pixels (2x the logical 300x120 display
+   Recommended dimensions are 900x360 pixels (3x the logical 300x120 display
    area for HiDPI support). The image is scaled to fill the area and
    center-cropped. Top corners are rounded at 8px radius.
 

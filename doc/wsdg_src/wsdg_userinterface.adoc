@@ -383,22 +383,6 @@ The custom file uses the same JSON schema. Custom slides are appended after the
 default slides (additive merge). If the path does not exist, it is silently
 ignored.
 
-The following CMake cache variables are available or planned for JSON resources:
-
-[cols="1,1"]
-|===
-|Variable |Purpose
-
-|`CUSTOM_SLIDES_JSON`
-|Custom banner slides for the welcome page.
-
-|`CUSTOM_SPONSORS_JSON`
-|Custom sponsor list (planned).
-
-|`CUSTOM_DONATIONS_JSON`
-|Custom donations list (planned).
-|===
-
 See also _doc/README.slides_ for a standalone reference.
 
 [#ChUIGUIDocs]

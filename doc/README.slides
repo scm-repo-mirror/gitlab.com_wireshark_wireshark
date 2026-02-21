@@ -141,20 +141,6 @@ Example custom_slides.json:
   }
 
 
-Future CMake Variables
-----------------------
-
-The same pattern will be used for additional JSON resources:
-
-  CUSTOM_SLIDES_JSON      Custom banner slides (implemented)
-  CUSTOM_SPONSORS_JSON    Custom sponsor list (planned)
-  CUSTOM_DONATIONS_JSON   Custom donations list (planned)
-
-Each follows the same convention: place the default file in
-resources/json/, use the CUSTOM_*_JSON variable for build-time
-injection, and load from :/json/ at runtime.
-
-
 Adding a New Default Slide
 --------------------------
 

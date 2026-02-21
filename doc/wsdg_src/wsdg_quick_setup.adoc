@@ -243,12 +243,6 @@ to see what options you have. Some notable options include:
 |`-DCUSTOM_SLIDES_JSON=/path/to/slides.json`
 |Inject custom welcome page banner slides at build time. See
 <<ChUIBannerSlides>>.
-
-|`-DCUSTOM_SPONSORS_JSON=/path/to/sponsors.json`
-|Inject custom sponsor list (planned).
-
-|`-DCUSTOM_DONATIONS_JSON=/path/to/donations.json`
-|Inject custom donations list (planned).
 |===
 
 You can then run Ninja or make to build Wireshark.

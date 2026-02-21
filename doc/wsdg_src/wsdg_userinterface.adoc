@@ -384,6 +384,13 @@ The custom file uses the same JSON schema. Custom slides are appended after the
 default slides (additive merge). If the path does not exist, it is silently
 ignored.
 
+IMPORTANT: Custom slides in publicly distributed binaries (e.g. Linux
+distribution packages) must adhere to the
+https://www.wireshark.org/conduct.html[Wireshark Code of Conduct]. Slides must
+not advertise paid products or services, link to downloads that require payment,
+or otherwise exploit or mislead users. The welcome page is a trust surface --
+users expect it to be helpful and community-oriented, not commercial.
+
 See also _doc/README.slides_ for a standalone reference.
 
 [#ChUIGUIDocs]

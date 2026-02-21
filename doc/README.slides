@@ -121,6 +121,13 @@ Custom slides can reference images that are already in
 resources/json/banners/, or distributors can add their own images
 to that directory before building.
 
+Content policy: Custom slides in publicly distributed binaries (e.g.
+Linux distribution packages) must adhere to the Wireshark Code of
+Conduct. Slides must not advertise paid products or services, link to
+downloads that require payment, or otherwise exploit or mislead users.
+The welcome page is a trust surface — users expect it to be helpful
+and community-oriented, not commercial.
+
 Example custom_slides.json:
 
   {

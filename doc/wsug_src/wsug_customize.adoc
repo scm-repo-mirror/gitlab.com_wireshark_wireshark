@@ -1919,4 +1919,9 @@ time using the `CUSTOM_SLIDES_JSON` CMake option. Custom slides are shown
 alongside the default slides. See the Wireshark Developer's Guide for details on
 the JSON format and build configuration.
 
+Custom slides in publicly distributed binaries must adhere to the
+https://www.wireshark.org/conduct.html[Wireshark Code of Conduct]. Slides must
+not advertise paid products or services, link to downloads that require payment,
+or otherwise exploit or mislead users.
+
 // End of WSUG Chapter Customizing

@@ -12,6 +12,7 @@
 
 #include <QFrame>
 #include <QColor>
+#include <QDate>
 #include <QString>
 #include <QList>
 #include <QMap>
@@ -33,6 +34,9 @@ struct BannerSlide {
     QString body_text;        // additional text below the highlight box
     QString button_label;     // action button text, e.g. "More Tips"
     QString url;              // click/button target
+    QString image;            // banner image filename, resolved under :/json/banners/
+    QDate date_from;          // slide visible from this date (inclusive), invalid = always
+    QDate date_until;         // slide visible until this date (inclusive), invalid = always
 };
 
 class InfoBannerWidget : public QFrame {
@@ -62,6 +66,7 @@ private:
     QTimer *auto_advance_timer_;
 
     void setupSlides();
+    void loadSlidesFromResource(const QString &resource_path);
     void advanceSlide();
     static QPair<QColor, QColor> gradientForType(BannerSlideType type);
     int dotHitTest(const QPoint &pos) const;
@@ -78,7 +83,7 @@ private:
     static constexpr int kDotRadius = 4;
     static constexpr int kDotSpacing = 12;
     static constexpr int kDotBottomMargin = 14;
-    static constexpr int kAutoAdvanceMs = 8000;
+    static constexpr int kAutoAdvanceMs = 10000;
 };
 
 #endif // INFO_BANNER_WIDGET_H

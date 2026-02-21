@@ -749,6 +749,23 @@ add_custom_command(
 		${CMAKE_SOURCE_DIR}/AUTHORS
 )
 
+# JSON data resources
+set(_json_qrc_files
+	"        <file alias=\"slides.json\">${CMAKE_SOURCE_DIR}/resources/json/slides.json</file>\n")
+if(CUSTOM_SLIDES_JSON AND EXISTS "${CUSTOM_SLIDES_JSON}")
+	set(_json_qrc_files "${_json_qrc_files}"
+		"        <file alias=\"slides_custom.json\">${CUSTOM_SLIDES_JSON}</file>\n")
+	message(STATUS "Custom banner slides: ${CUSTOM_SLIDES_JSON}")
+endif()
+file(GLOB _banner_images "${CMAKE_SOURCE_DIR}/resources/json/banners/*")
+foreach(_img ${_banner_images})
+	get_filename_component(_img_name "${_img}" NAME)
+	set(_json_qrc_files "${_json_qrc_files}"
+		"        <file alias=\"banners/${_img_name}\">${_img}</file>\n")
+endforeach()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/json_resource.qrc"
+	"<RCC>\n    <qresource prefix=\"/json\">\n${_json_qrc_files}    </qresource>\n</RCC>\n")
+
 # Drop the file modification time of source files from generated files
 # to help with reproducible builds. We do not use QFileInfo.lastModified
 # so this has no unwanted side effects. This mtime started appearing in
@@ -773,6 +790,7 @@ qt_add_resources(WIRESHARK_QT_QRC
 	${WSICON_QRC}
 	${CMAKE_CURRENT_BINARY_DIR}/i18n.qrc
 	${CMAKE_CURRENT_BINARY_DIR}/authors.qrc
+	${CMAKE_CURRENT_BINARY_DIR}/json_resource.qrc
 	OPTIONS ${CMAKE_AUTORCC_OPTIONS}
 )
 

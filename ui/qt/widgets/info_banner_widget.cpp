@@ -18,6 +18,10 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QtMath>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 
 InfoBannerWidget::InfoBannerWidget(QWidget *parent) :
     QFrame(parent)
@@ -57,38 +61,76 @@ QPair<QColor, QColor> InfoBannerWidget::gradientForType(BannerSlideType type)
 
 void InfoBannerWidget::setupSlides()
 {
-    all_slides_ = {
-        {
-            BannerEvents,
-            tr("Conference"),
-            tr("SharkFest'26 US"),
-            tr("Nashville, Tennessee"),
-            tr("June 18-23, 2026"),
-            tr("Join the annual Wireshark developer and user conference for talks, training, and community."),
-            tr("Learn More"),
-            QStringLiteral("https://sharkfest.wireshark.org/sfus/")
-        },
-        {
-            BannerSponsorship,
-            tr("Sponsors"),
-            tr("Support Wireshark"),
-            tr("Help keep Wireshark free"),
-            tr("and open source"),
-            tr("Your sponsorship funds development, infrastructure, and community events."),
-            tr("Become a Sponsor"),
-            QStringLiteral("https://wiresharkfoundation.org/donate/")
-        },
-        {
-            BannerTips,
-            tr("Tip of the Day"),
-            tr("Quick Filter Shortcut"),
-            tr("Right-click any field to apply as filter"),
-            tr("Press Ctrl+/ for more shortcuts"),
-            tr("You can also middle-click to append to the current filter, or Shift+click to create a negated filter."),
-            tr("More Tips"),
-            QStringLiteral("https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html")
+    all_slides_.clear();
+    loadSlidesFromResource(QStringLiteral(":/json/slides.json"));
+    loadSlidesFromResource(QStringLiteral(":/json/slides_custom.json"));
+}
+
+void InfoBannerWidget::loadSlidesFromResource(const QString &resource_path)
+{
+    QFile file(resource_path);
+    if (!file.exists())
+        return;
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qWarning("InfoBannerWidget: cannot open %s", qUtf8Printable(resource_path));
+        return;
+    }
+
+    QJsonParseError parse_error;
+    QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parse_error);
+    file.close();
+
+    if (parse_error.error != QJsonParseError::NoError) {
+        qWarning("InfoBannerWidget: JSON parse error in %s: %s",
+                 qUtf8Printable(resource_path),
+                 qUtf8Printable(parse_error.errorString()));
+        return;
+    }
+
+    QJsonObject root = doc.object();
+    if (root.value(QStringLiteral("schema_version")).toInt() < 1) {
+        qWarning("InfoBannerWidget: unsupported schema_version in %s",
+                 qUtf8Printable(resource_path));
+        return;
+    }
+
+    QJsonArray slides_array = root.value(QStringLiteral("slides")).toArray();
+    for (const QJsonValue &val : slides_array) {
+        QJsonObject obj = val.toObject();
+        QString type_str = obj.value(QStringLiteral("type")).toString();
+
+        BannerSlideType type;
+        if (type_str == QLatin1String("events")) {
+            type = BannerEvents;
+        } else if (type_str == QLatin1String("sponsorship")) {
+            type = BannerSponsorship;
+        } else if (type_str == QLatin1String("tips")) {
+            type = BannerTips;
+        } else {
+            qWarning("InfoBannerWidget: unknown slide type \"%s\" in %s, skipping",
+                     qUtf8Printable(type_str),
+                     qUtf8Printable(resource_path));
+            continue;
         }
-    };
+
+        BannerSlide slide;
+        slide.type = type;
+        slide.tag = obj.value(QStringLiteral("tag")).toString();
+        slide.title = obj.value(QStringLiteral("title")).toString();
+        slide.description = obj.value(QStringLiteral("description")).toString();
+        slide.description_sub = obj.value(QStringLiteral("description_sub")).toString();
+        slide.body_text = obj.value(QStringLiteral("body_text")).toString();
+        slide.button_label = obj.value(QStringLiteral("button_label")).toString();
+        slide.url = obj.value(QStringLiteral("url")).toString();
+        slide.image = obj.value(QStringLiteral("image")).toString();
+        QString date_from_str = obj.value(QStringLiteral("date_from")).toString();
+        if (!date_from_str.isEmpty())
+            slide.date_from = QDate::fromString(date_from_str, Qt::ISODate);
+        QString date_until_str = obj.value(QStringLiteral("date_until")).toString();
+        if (!date_until_str.isEmpty())
+            slide.date_until = QDate::fromString(date_until_str, Qt::ISODate);
+        all_slides_.append(slide);
+    }
 }
 
 void InfoBannerWidget::setSlideTypeVisible(BannerSlideType type, bool visible)
@@ -100,10 +142,15 @@ void InfoBannerWidget::setSlideTypeVisible(BannerSlideType type, bool visible)
 void InfoBannerWidget::applySlideFilter()
 {
     slides_.clear();
+    QDate today = QDate::currentDate();
     for (const BannerSlide &slide : all_slides_) {
-        if (slide_type_visible_.value(slide.type, true)) {
-            slides_.append(slide);
-        }
+        if (!slide_type_visible_.value(slide.type, true))
+            continue;
+        if (slide.date_from.isValid() && today < slide.date_from)
+            continue;
+        if (slide.date_until.isValid() && today > slide.date_until)
+            continue;
+        slides_.append(slide);
     }
     if (current_slide_ >= slides_.size()) {
         current_slide_ = 0;

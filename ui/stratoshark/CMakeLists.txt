@@ -685,11 +685,6 @@ add_custom_command(
 		${CMAKE_SOURCE_DIR}/resources/json/generate_slide_translations.py
 	COMMENT "Generating slide translation strings for lupdate"
 )
-set_source_files_properties(
-	${CMAKE_CURRENT_BINARY_DIR}/slide_tr_strings.cpp
-	PROPERTIES
-	COMPILE_FLAGS "-Wno-unused-variable"
-)
 
 # JSON data resources
 set(_json_qrc_files

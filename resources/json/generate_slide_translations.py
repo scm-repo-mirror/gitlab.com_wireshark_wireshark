@@ -37,19 +37,23 @@ def extract_strings(slides_path):
 
 
 def generate_cpp(strings, context_class):
-    """Return C++ source with QT_TRANSLATE_NOOP() for each string."""
+    """Return C++ source with QT_TRANSLATE_NOOP() for each string.
+
+    The code is wrapped in #if 0 so it compiles to nothing — lupdate
+    still extracts the strings regardless of preprocessor state.
+    """
     lines = [
         "// Auto-generated from slides.json \u2014 do not edit manually.",
         "// This file exists only so lupdate can extract slide strings for translation.",
+        "// The #if 0 block is intentional: lupdate scans the source text directly",
+        "// and does not require the code to be compilable.",
+        "#if 0",
         "#include <QCoreApplication>",
-        "",
-        "// NOLINTNEXTLINE(clang-diagnostic-unused-const-variable)",
-        "static const char *const slide_tr_strings[] = {",
     ]
     for s in strings:
         escaped = s.replace("\\", "\\\\").replace('"', '\\"')
-        lines.append(f'    QT_TRANSLATE_NOOP("{context_class}", "{escaped}"),')
-    lines.append("};")
+        lines.append(f'QT_TRANSLATE_NOOP("{context_class}", "{escaped}")')
+    lines.append("#endif")
     lines.append("")
     return "\n".join(lines)
 

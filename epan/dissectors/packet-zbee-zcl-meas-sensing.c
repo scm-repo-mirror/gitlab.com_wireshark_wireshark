@@ -2083,6 +2083,7 @@ static int hf_zbee_zcl_elec_mes_srv_tx_cmd_id;
 static int hf_zbee_zcl_elec_mes_srv_rx_cmd_id;
 static int hf_zbee_zcl_elec_mes_attr_id;
 static int hf_zbee_zcl_elec_mes_start_time;
+static int hf_zbee_zcl_elec_mes_start_time_raw;
 static int hf_zbee_zcl_elec_mes_number_of_intervals;
 static int hf_zbee_zcl_elec_mes_profile_count;
 static int hf_zbee_zcl_elec_mes_profile_interval_period;
@@ -2388,6 +2389,9 @@ static void dissect_zcl_elec_mes_get_measurement_profile_info(tvbuff_t *tvb, pro
     *offset += 2;
 
     proto_tree_add_item(tree, hf_zbee_zcl_elec_mes_start_time, tvb, *offset, 4, ENC_TIME_ZBEE_ZCL|ENC_LITTLE_ENDIAN);
+
+    /* The raw integer value is sometimes needed independent of the formatted time for automated tshark checking. */
+    zbee_zcl_add_raw_item_for_utc(tree, hf_zbee_zcl_elec_mes_start_time_raw, tvb, *offset);
     *offset += 4;
 
     proto_tree_add_item(tree, hf_zbee_zcl_elec_mes_number_of_intervals, tvb, *offset, 1, ENC_NA);
@@ -2430,6 +2434,9 @@ static void dissect_zcl_elec_mes_get_measurement_profile_info_response(tvbuff_t 
     unsigned rem_len;
 
     proto_tree_add_item(tree, hf_zbee_zcl_elec_mes_start_time, tvb, *offset, 4, ENC_TIME_ZBEE_ZCL|ENC_LITTLE_ENDIAN);
+
+    /* The raw integer value is sometimes needed independent of the formatted time for automated tshark checking. */
+    zbee_zcl_add_raw_item_for_utc(tree, hf_zbee_zcl_elec_mes_start_time_raw, tvb, *offset);
     *offset += 4;
 
     proto_tree_add_item(tree, hf_zbee_zcl_elec_mes_status, tvb, *offset, 1, ENC_NA);
@@ -2472,6 +2479,10 @@ proto_register_zbee_zcl_elec_mes(void)
 
         { &hf_zbee_zcl_elec_mes_start_time,
             { "Start Time", "zbee_zcl_meas_sensing.elecmes.start_time", FT_ABSOLUTE_TIME, ABSOLUTE_TIME_UTC, NULL,
+            0x0, NULL, HFILL } },
+
+        { &hf_zbee_zcl_elec_mes_start_time_raw,
+            { "Start Time (raw value)", "zbee_zcl_meas_sensing.elecmes.start_time_raw", FT_UINT32, BASE_DEC, NULL,
             0x0, NULL, HFILL } },
 
         { &hf_zbee_zcl_elec_mes_number_of_intervals,

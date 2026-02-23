@@ -9780,6 +9780,7 @@ static int hf_zbee_zcl_ota_max_data_size;
 static int hf_zbee_zcl_ota_min_block_period;
 static int hf_zbee_zcl_ota_req_node_addr;
 static int hf_zbee_zcl_ota_current_time;
+static int hf_zbee_zcl_ota_current_time_raw;
 static int hf_zbee_zcl_ota_request_time_offset;
 static int hf_zbee_zcl_ota_request_time_utc;
 static int hf_zbee_zcl_ota_upgrade_time;
@@ -10421,6 +10422,9 @@ dissect_zcl_ota_upgradeendrsp(tvbuff_t *tvb, proto_tree *tree, unsigned *offset)
     /* Retrieve 'Current Time' field */
     proto_tree_add_item(tree, hf_zbee_zcl_ota_current_time, tvb, *offset, 4, ENC_TIME_ZBEE_ZCL|ENC_LITTLE_ENDIAN);
     current_time = tvb_get_letohl(tvb, *offset);
+
+    /* The raw integer value is sometimes needed independent of the formatted time for automated tshark checking. */
+    zbee_zcl_add_raw_item_for_utc(tree, hf_zbee_zcl_ota_current_time_raw, tvb, *offset);
     *offset += 4;
 
     /* Retrieve 'Upgrade Time' field */
@@ -10852,6 +10856,10 @@ void proto_register_zbee_zcl_ota(void)
 
         { &hf_zbee_zcl_ota_current_time,
             { "Current Time", "zbee_zcl_general.ota.current_time", FT_ABSOLUTE_TIME, ABSOLUTE_TIME_UTC, TIME_VALS(now_strings),
+            0x0, NULL, HFILL }},
+
+        { &hf_zbee_zcl_ota_current_time_raw,
+            { "Current Time (raw value)", "zbee_zcl_general.ota.current_time_raw", FT_UINT32, BASE_DEC, NULL,
             0x0, NULL, HFILL }},
 
         { &hf_zbee_zcl_ota_request_time_offset,

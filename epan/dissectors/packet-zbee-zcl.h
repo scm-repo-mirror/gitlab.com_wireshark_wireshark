@@ -211,6 +211,7 @@ extern void dissect_zcl_attr_data_type_val(tvbuff_t *tvb, packet_info* pinfo, pr
 extern unsigned dissect_zcl_attr_uint8 (tvbuff_t *tvb, proto_tree *tree, unsigned *offset, int *length);
 
 /* Helper functions */
+extern void zbee_zcl_add_raw_item_for_utc(proto_tree *tree, int hfindex, tvbuff_t *tvb, unsigned offset);
 
 /* Exported DLL functions */
 WS_DLL_PUBLIC void decode_zcl_time_in_100ms (char *s, uint16_t value);

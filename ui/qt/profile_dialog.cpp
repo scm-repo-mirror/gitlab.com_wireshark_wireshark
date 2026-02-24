@@ -328,9 +328,6 @@ void ProfileDialog::deleteToolButtonClicked()
         return;
 
     model_->deleteEntries(profiles);
-
-    //Reset to active profile
-    selectProfile();
 }
 
 void ProfileDialog::copyToolButtonClicked()
@@ -374,7 +371,9 @@ void ProfileDialog::buttonBoxAccepted()
         const ProfileItem* newProfile = model_->getProfile(index.row());
 
         //If the current profile has been deleted, reset to default
-        if (newProfile->getStatus() == ProfileItem::StatusType::Deleted)
+        if ((newProfile->getStatus() == ProfileItem::StatusType::Deleted) &&
+            (model_->getCurrentProfile() != Q_NULLPTR) &&
+            (newProfile->getName().compare(model_->getCurrentProfile()->getName()) == 0))
             newProfile = model_->getProfile(0);
 
         const ProfileItem* currentProfile = model_->getCurrentProfile();
@@ -402,28 +401,21 @@ void ProfileDialog::dataChanged(const QModelIndex&)
 
     // Ensure, that the ok button is disabled, if an invalid name is used or if duplicate global profiles exist
     bool enable_ok = model_->isDataValid(hintUrl);
-    if (!enable_ok)
-    {
-        pd_ui_->hintLabel->setText(hintUrl);
-        pd_ui_->hintLabel->setUrl("");
-    }
+
+    //Update the currently selected profile's hint label, as the name or path may have changed
+    QModelIndex index = sort_model_->mapToSource(pd_ui_->profileTreeView->currentIndex());
+
+    QString profilePath;
+    QString temp = model_->dataPath(index, profilePath).toString();
+    if (!profilePath.isEmpty())
+        pd_ui_->hintLabel->setUrl(QUrl::fromLocalFile(profilePath).toString());
     else
-    {
-        //Update the currently selected profile's hint label, as the name or path may have changed
-        QModelIndex index = sort_model_->mapToSource(pd_ui_->profileTreeView->currentIndex());
+        pd_ui_->hintLabel->setUrl("");
 
-        QString profilePath;
-        QString temp = model_->dataPath(index, profilePath).toString();
-        if (!profilePath.isEmpty())
-            pd_ui_->hintLabel->setUrl(QUrl::fromLocalFile(profilePath).toString());
-        else
-            pd_ui_->hintLabel->setUrl("");
+    hintUrl = temp;
 
-        hintUrl = temp;
-
-        pd_ui_->hintLabel->setText(hintUrl);
-        pd_ui_->hintLabel->setToolTip(index.data(Qt::ToolTipRole).toString());
-    }
+    pd_ui_->hintLabel->setText(hintUrl);
+    pd_ui_->hintLabel->setToolTip(index.data(Qt::ToolTipRole).toString());
 
     ok_button_->setEnabled(enable_ok);
 

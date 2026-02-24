@@ -128,16 +128,12 @@ bool ProfileSortModel::lessThan(const QModelIndex &source_left, const QModelInde
     bool igL = left.data(ProfileModel::DATA_IS_GLOBAL).toBool();
     bool igR = right.data(ProfileModel::DATA_IS_GLOBAL).toBool();
 
-    if (left.data(ProfileModel::DATA_IS_DEFAULT).toBool())
-        igL = true;
-    if (right.data(ProfileModel::DATA_IS_DEFAULT).toBool())
-        igR = true;
-
-    if (igL && ! igR)
-        return false;
-    else if (! igL && igR)
+    if (igL && !igR)
         return true;
-    else if (igL && igR)
+    if (!igL && igR)
+        return false;
+
+    if (!igL && !igR)
     {
         if (left.data(ProfileModel::DATA_IS_DEFAULT).toBool())
             return false;
@@ -333,10 +329,14 @@ bool ProfileModel::isDataValid(QString& err)
             if (dup_item->getStatus() == ProfileItem::StatusType::Deleted)
                 continue;
 
-            //Can't have multiple matching personal profile names
-            if (item->getName().compare(dup_item->getName()) == 0)
+            //Ensure matching "scope"
+            if (item->isGlobal() == dup_item->isGlobal())
             {
-                if (item->isGlobal() == dup_item->isGlobal())
+                //Can't have multiple matching personal profile names or
+                //renaming a profile to an existing profile's name.
+                if ((item->getName().compare(dup_item->getName()) == 0) ||
+                    (item->getStatus() == ProfileItem::StatusType::Changed && item->getReference().compare(dup_item->getName()) == 0) ||
+                    (dup_item->getStatus() == ProfileItem::StatusType::Changed && item->getName().compare(dup_item->getReference()) == 0))
                 {
                     err = tr("Duplicate profile name (%1)").arg(item->getName());
                     return false;
@@ -360,9 +360,12 @@ bool ProfileModel::checkDuplicate(const QModelIndex &index, bool isOriginalToDup
             continue;
 
         ProfileItem* dupItem = profile_items_[cnt];
-        if (item->getName().compare(dupItem->getName()) == 0)
+
+        //Ensure matching "scope"
+        if (item->isGlobal() == dupItem->isGlobal())
         {
-            if (item->isGlobal() == dupItem->isGlobal())
+            if ((item->getName().compare(dupItem->getName()) == 0) ||
+                (item->getStatus() == ProfileItem::StatusType::Changed && item->getReference().compare(dupItem->getName()) == 0))
             {
                 if (isOriginalToDuplicate)
                 {
@@ -374,8 +377,11 @@ bool ProfileModel::checkDuplicate(const QModelIndex &index, bool isOriginalToDup
                     return true;
                 }
             }
+            else if (dupItem->getStatus() == ProfileItem::StatusType::Changed && item->getName().compare(dupItem->getReference()) == 0)
+            {
+                return true;
+            }
         }
-
     }
 
     return false;
@@ -385,8 +391,8 @@ QVariant ProfileModel::dataBackgroundRole(const QModelIndex &index) const
 {
     ProfileItem* item = profile_items_[index.row()];
 
-    if (item->isDefault() && item->getStatus() == ProfileItem::StatusType::Deleted)
-        return ColorUtils::fromColorT(&prefs.gui_filter_deprecated_bg);
+    if (item->getStatus() == ProfileItem::StatusType::Deleted)
+        return ColorUtils::fromColorT(&prefs.gui_inactive_bg);
 
     if (!item->isDefault() && !item->isGlobal())
     {
@@ -406,6 +412,9 @@ QVariant ProfileModel::dataBackgroundRole(const QModelIndex &index) const
 QVariant ProfileModel::dataForegroundRole(const QModelIndex &index) const
 {
     ProfileItem* item = profile_items_[index.row()];
+
+    if (item->getStatus() == ProfileItem::StatusType::Deleted)
+        return ColorUtils::fromColorT(&prefs.gui_inactive_fg);
 
     if (item->isGlobal() && index.column() == COL_AUTO_SWITCH_FILTER) {
         return ColorUtils::disabledForeground();
@@ -769,7 +778,6 @@ void ProfileModel::deleteEntries(QModelIndexList idcs)
     // Security blanket. This ensures, that we start deleting from the end and do not get any issues iterating the list
     std::sort(indeces.begin(), indeces.end(), std::less<int>());
 
-    bool removed = false;
     int start = *indeces.begin();
     int end = start;
     if (indeces.count() > 1)
@@ -791,23 +799,46 @@ void ProfileModel::deleteEntries(QModelIndexList idcs)
                 beginRemoveRows(QModelIndex(), start, end);
 
                 //If it was just created, remove it
-                ProfileItem* item = profile_items_.takeAt(row);
-                delete item;
+                delete profile_items_.takeAt(row);
                 endRemoveRows();
-                removed = true;
                 break;
             }
             default:
+            {
+                bool foundDuplicate = false;
+
+                //Check if there is a new duplicate of this profile, so that one can be removed instead of the original one
+                for (int duprow = 0; duprow < rowCount(); duprow++)
+                {
+                    if (duprow == row)
+                        continue;
+
+                    ProfileItem* dupItem = profile_items_[duprow];
+                    if ((dupItem->getName().compare(item->getName()) == 0) && (dupItem->isGlobal() == item->isGlobal()))
+                    {
+                        if (dupItem->getStatus() != ProfileItem::StatusType::Existing)
+                        {
+                            foundDuplicate = true;
+                            beginRemoveRows(QModelIndex(), start, end);
+                            //If there is a duplicate, remove it
+                            delete profile_items_.takeAt(duprow);
+                            endRemoveRows();
+                            break;
+                        }
+                    }
+                }
+
                 //Mark it for deletion
-                item->setStatus(ProfileItem::StatusType::Deleted);
+                if (!foundDuplicate)
+                    item->setStatus(ProfileItem::StatusType::Deleted);
                 break;
+            }
             }
 
         }
     }
 
-    if (!removed)
-        emit dataChanged(index(start, COL_NAME), index(end, COL_NAME));
+    emit dataChanged(index(start, COL_NAME), index(end, COL_NAME));
 }
 
 bool ProfileModel::restoreEntries(QModelIndexList idcs)
@@ -1262,6 +1293,21 @@ void ProfileModel::applyChanges()
 
             break;
         case ProfileItem::StatusType::Deleted:
+            //Handle this in the following for loop, so profiles potentially
+            //relying on this can do their actions
+            break;
+        }
+    }
+
+    //Now, handle any deletions
+    foreach(ProfileItem* profile, profile_items_)
+    {
+        if (profile->getStatus() == ProfileItem::StatusType::Deleted)
+        {
+            QByteArray qN = profile->getName().toUtf8();
+            const char* profileName = qN.constData();
+            QByteArray qR = profile->getReference().toUtf8();
+            const char* profileReference = qR.constData();
 
             //Only keep the profile if it's the default
             if (profile->isDefault())
@@ -1273,7 +1319,6 @@ void ProfileModel::applyChanges()
 
                 g_free(pf_dir_path);
             }
-            break;
         }
     }
 }

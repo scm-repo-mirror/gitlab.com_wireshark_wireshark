@@ -202,6 +202,7 @@ static int hf_iwf_delay_control_delay_b;
 /* Preference to use the eCPRI Specification 2.0 encoding                                         */
 /**************************************************************************************************/
 static bool pref_message_type_decoding = true;
+static char const *pref_ecpri_payload_dissector = "oran_fh_cus";
 
 /**************************************************************************************************/
 /* eCPRI Handle                                                                                   */
@@ -1264,6 +1265,11 @@ static int dissect_ecpri(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, vo
     return reported_length;
 }
 
+static void set_ecpri_payload_dissector(void)
+{
+    oran_fh_handle = find_dissector(pref_ecpri_payload_dissector);
+}
+
 void proto_register_ecpri(void)
 {
     static hf_register_info hf[] = {
@@ -1380,13 +1386,18 @@ void proto_register_ecpri(void)
     expert_ecpri = expert_register_protocol(proto_ecpri);
     expert_register_field_array(expert_ecpri, ei, array_length(ei));
     /* Register Preference */
-    ecpri_module = prefs_register_protocol(proto_ecpri, NULL);
+    ecpri_module = prefs_register_protocol(proto_ecpri, set_ecpri_payload_dissector);
     /* If not set, it shows which message type was used, but no decoding of payload */
     prefs_register_bool_preference(ecpri_module,
             "ecpripref.msg.decoding",
             "Decode Message Types",
             "Decode the Message Types according to eCPRI Specification V2.0",
             &pref_message_type_decoding);
+
+    prefs_register_dissector_preference(ecpri_module, "ecpripref.payload.dissector",
+                                        "Dissector name for payload data", NULL,
+                                        &pref_ecpri_payload_dissector);
+
 
     meas_id_table = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
     meas_results_table = wmem_tree_new_autoreset(wmem_epan_scope(), wmem_file_scope());
@@ -1396,8 +1407,7 @@ void proto_reg_handoff_ecpri(void)
 {
     dissector_add_uint("ethertype", ETHERTYPE_ECPRI, ecpri_handle);             /* Ethertypes 0xAEFE */
     dissector_add_uint_range_with_preference("udp.port", "", ecpri_handle);     /* UDP Port Preference */
-
-    oran_fh_handle = find_dissector("oran_fh_cus");
+    set_ecpri_payload_dissector();
 }
 
 /*

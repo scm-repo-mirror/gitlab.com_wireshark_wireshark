@@ -51,6 +51,8 @@
 #define SOMEIP_NAME_LONG                        "SOME/IP Protocol"
 #define SOMEIP_NAME_FILTER                      "someip"
 #define SOMEIP_NAME_PREFIX                      "someip.payload.data"
+#define SOMEIP_SERVICE_FILTER_PREFIX            "someip.service."
+#define SOMEIP_METHOD_FILTER_PREFIX             "someip.method."
 
 #define SOMEIP_NAME_LONG_MULTIPLE               "SOME/IP Protocol (Multiple Payloads)"
 #define SOMEIP_NAME_LONG_BROKEN                 "SOME/IP: Incomplete headers!"
@@ -205,6 +207,10 @@ static int hf_payload_wtlv_tag_res;
 static int hf_payload_wtlv_tag_wire_type;
 static int hf_payload_wtlv_tag_data_id;
 
+static hf_register_info *dynamic_hf_service;
+static unsigned dynamic_hf_service_size;
+static hf_register_info *dynamic_hf_method;
+static unsigned dynamic_hf_method_size;
 static hf_register_info *dynamic_hf_param;
 static unsigned dynamic_hf_param_size;
 static hf_register_info *dynamic_hf_array;
@@ -628,11 +634,22 @@ typedef struct _someip_parameter_bitfield_uat {
     char               *filter_string;
 } someip_parameter_bitfield_uat_t;
 
+typedef struct _someip_service_entry
+{
+    unsigned id;
+    char *name;
+    char *filter_string;
+    int *hf_id;
+} someip_service_entry_t;
 
-typedef struct _generic_one_id_string {
+typedef struct _someip_method_entry
+{
     unsigned   id;
-    char   *name;
-} generic_one_id_string_t;
+    unsigned id2;
+    char *name;
+    char *filter_string;
+    int *hf_id;
+} someip_method_entry_t;
 
 typedef struct _generic_two_id_string {
     unsigned   id;
@@ -640,10 +657,10 @@ typedef struct _generic_two_id_string {
     char   *name;
 } generic_two_id_string_t;
 
-static generic_one_id_string_t *someip_service_ident;
+static someip_service_entry_t *someip_service_ident;
 static unsigned someip_service_ident_num;
 
-static generic_two_id_string_t *someip_method_ident;
+static someip_method_entry_t *someip_method_ident;
 static unsigned someip_method_ident_num;
 
 static generic_two_id_string_t *someip_eventgroup_ident;
@@ -681,6 +698,9 @@ static unsigned someip_parameter_bitfields_num;
 
 void proto_register_someip(void);
 void proto_reg_handoff_someip(void);
+
+static void deregister_dynamic_hf_data(hf_register_info **hf_array, unsigned *hf_size);
+static void allocate_dynamic_hf_data(hf_register_info **hf_array, unsigned *hf_size, unsigned new_size);
 
 /* Segmentation support
  * https://gitlab.com/wireshark/wireshark/-/issues/18880
@@ -843,18 +863,29 @@ check_filter_string(char *filter_string, uint32_t id) {
 
 /* ID -> Name */
 static void *
-copy_generic_one_id_string_cb(void *n, const void *o, size_t size _U_) {
-    generic_one_id_string_t        *new_rec = (generic_one_id_string_t *)n;
-    const generic_one_id_string_t  *old_rec = (const generic_one_id_string_t *)o;
+copy_someip_service_entry_cb(void *n, const void *o, size_t size _U_)
+{
+    someip_service_entry_t *new_rec = (someip_service_entry_t *)n;
+    const someip_service_entry_t *old_rec = (const someip_service_entry_t *)o;
 
     new_rec->name = g_strdup(old_rec->name);
     new_rec->id   = old_rec->id;
+    if (old_rec->filter_string)
+    {
+        new_rec->filter_string = g_strdup(old_rec->filter_string);
+    }
+    else
+    {
+        new_rec->filter_string = NULL;
+    }
+    new_rec->hf_id = NULL;
     return new_rec;
 }
 
 static bool
-update_serviceid(void *r, char **err) {
-    generic_one_id_string_t *rec = (generic_one_id_string_t *)r;
+update_someip_service_entry(void *r, char **err)
+{
+    someip_service_entry_t *rec = (someip_service_entry_t *)r;
 
     if (rec->id == 0xffff) {
         *err = ws_strdup_printf("Service-ID 0xffff is reserved and cannot be used (ID: %i  Name: %s)", rec->id, rec->name);
@@ -871,16 +902,111 @@ update_serviceid(void *r, char **err) {
         return false;
     }
 
+    if (rec->filter_string != NULL && rec->filter_string[0] != 0)
+    {
+        char *filter_err = check_filter_string(rec->filter_string, rec->id);
+        if (filter_err != NULL)
+        {
+            *err = filter_err;
+            return false;
+        }
+    }
+
     return true;
 }
 
 static void
-free_generic_one_id_string_cb(void *r) {
-    generic_one_id_string_t *rec = (generic_one_id_string_t *)r;
+free_someip_service_entry_cb(void *r)
+{
+    someip_service_entry_t *rec = (someip_service_entry_t *)r;
 
     /* freeing result of g_strdup */
     g_free(rec->name);
     rec->name = NULL;
+    if (rec->filter_string)
+    {
+        g_free(rec->filter_string);
+        rec->filter_string = NULL;
+    }
+    rec->hf_id = NULL;
+}
+
+static void *
+copy_someip_method_entry_cb(void *n, const void *o, size_t size _U_)
+{
+    someip_method_entry_t *new_rec = (someip_method_entry_t *)n;
+    const someip_method_entry_t *old_rec = (const someip_method_entry_t *)o;
+
+    new_rec->name = g_strdup(old_rec->name);
+    new_rec->id = old_rec->id;
+    new_rec->id2 = old_rec->id2;
+    if (old_rec->filter_string)
+    {
+        new_rec->filter_string = g_strdup(old_rec->filter_string);
+    }
+    else
+    {
+        new_rec->filter_string = NULL;
+    }
+    new_rec->hf_id = NULL;
+    return new_rec;
+}
+
+static bool
+update_someip_method_entry(void *r, char **err)
+{
+    someip_method_entry_t *rec = (someip_method_entry_t *)r;
+
+    if (rec->id == 0xffff)
+    {
+        *err = ws_strdup_printf("Service-ID 0xffff is reserved and cannot be used (Service ID: %u  Method ID: %u  Name: %s)", rec->id, rec->id2, rec->name ? rec->name : "");
+        return false;
+    }
+
+    if (rec->id2 == 0xffff)
+    {
+        *err = ws_strdup_printf("Method/Event ID 0xffff is reserved and cannot be used (Service ID: %u  Method ID: %u  Name: %s)", rec->id, rec->id2, rec->name ? rec->name : "");
+        return false;
+    }
+
+    if (rec->id > 0xffff || rec->id2 > 0xffff)
+    {
+        *err = ws_strdup_printf("We currently only support 16 bit identifiers (Service ID: %u  Method ID: %u  Name: %s)", rec->id, rec->id2, rec->name ? rec->name : "");
+        return false;
+    }
+
+    if (rec->name == NULL || rec->name[0] == 0)
+    {
+        *err = g_strdup("Name cannot be empty");
+        return false;
+    }
+
+    if (rec->filter_string != NULL && rec->filter_string[0] != 0)
+    {
+        char *filter_err = check_filter_string(rec->filter_string, rec->id);
+        if (filter_err != NULL)
+        {
+            *err = filter_err;
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static void
+free_someip_method_entry_cb(void *r)
+{
+    someip_method_entry_t *rec = (someip_method_entry_t *)r;
+
+    g_free(rec->name);
+    rec->name = NULL;
+    if (rec->filter_string)
+    {
+        g_free(rec->filter_string);
+        rec->filter_string = NULL;
+    }
+    rec->hf_id = NULL;
 }
 
 /* ID/ID2 -> Name */
@@ -959,27 +1085,57 @@ free_generic_two_id_string_cb(void *r) {
     rec->name = NULL;
 }
 
-char *
-someip_lookup_service_name(uint16_t serviceid) {
-    if (data_someip_services == NULL) {
+static someip_service_entry_t *
+someip_lookup_service_entry(uint16_t serviceid)
+{
+    if (data_someip_services == NULL)
+    {
         return NULL;
     }
 
-    return g_hash_table_lookup(data_someip_services, GUINT_TO_POINTER(serviceid));
+    return (someip_service_entry_t *)g_hash_table_lookup(data_someip_services, GUINT_TO_POINTER(serviceid));
+}
+
+char *
+someip_lookup_service_name(uint16_t serviceid) {
+    someip_service_entry_t *entry = someip_lookup_service_entry(serviceid);
+    if (entry == NULL)
+    {
+        return NULL;
+    }
+
+    return entry->name;
+}
+
+static someip_method_entry_t *
+someip_lookup_method_entry(uint16_t serviceid, uint16_t methodid)
+{
+    if (data_someip_methods == NULL)
+    {
+        return NULL;
+    }
+
+    return (someip_method_entry_t *)g_hash_table_lookup(data_someip_methods,
+                                                        GUINT_TO_POINTER(((uint32_t)serviceid << 16) | (uint32_t)methodid));
 }
 
 static char *
-someip_lookup_method_name(uint16_t serviceid, uint16_t methodid) {
-    if (data_someip_methods == NULL) {
+someip_lookup_method_name(uint16_t serviceid, uint16_t methodid)
+{
+    someip_method_entry_t *entry = someip_lookup_method_entry(serviceid, methodid);
+    if (entry == NULL)
+    {
         return NULL;
     }
 
-    return (char *)g_hash_table_lookup(data_someip_methods, GUINT_TO_POINTER(((uint32_t)serviceid << 16) | (uint32_t)methodid));
+    return entry->name;
 }
 
 char *
-someip_lookup_eventgroup_name(uint16_t serviceid, uint16_t eventgroupid) {
-    if (data_someip_eventgroups == NULL) {
+someip_lookup_eventgroup_name(uint16_t serviceid, uint16_t eventgroupid)
+{
+    if (data_someip_eventgroups == NULL)
+    {
         return NULL;
     }
 
@@ -987,8 +1143,10 @@ someip_lookup_eventgroup_name(uint16_t serviceid, uint16_t eventgroupid) {
 }
 
 static char *
-someip_lookup_client_name(uint16_t serviceid, uint16_t clientid) {
-    if (data_someip_clients == NULL) {
+someip_lookup_client_name(uint16_t serviceid, uint16_t clientid)
+{
+    if (data_someip_clients == NULL)
+    {
         return NULL;
     }
 
@@ -996,43 +1154,59 @@ someip_lookup_client_name(uint16_t serviceid, uint16_t clientid) {
 }
 
 /*** SOME/IP Services ***/
-UAT_HEX_CB_DEF        (someip_service_ident, id,    generic_one_id_string_t)
-UAT_CSTRING_CB_DEF    (someip_service_ident, name,  generic_one_id_string_t)
+UAT_HEX_CB_DEF(someip_service_ident, id, someip_service_entry_t)
+UAT_CSTRING_CB_DEF(someip_service_ident, name, someip_service_entry_t)
+UAT_CSTRING_CB_DEF(someip_service_ident, filter_string, someip_service_entry_t)
 
 static void
-reset_someip_service_cb(void) {
+reset_someip_service_cb(void)
+{
+    proto_deregister_all_fields_with_prefix(proto_someip, SOMEIP_SERVICE_FILTER_PREFIX);
+    deregister_dynamic_hf_data(&dynamic_hf_service, &dynamic_hf_service_size);
+
     /* destroy old hash table, if it exists */
-    if (data_someip_services) {
+    if (data_someip_services)
+    {
         g_hash_table_destroy(data_someip_services);
         data_someip_services = NULL;
     }
+
+    set_prefs_changed();
 }
 
 static void
-post_update_someip_service_cb(void) {
+post_update_someip_service_cb(void)
+{
     reset_someip_service_cb();
 
     /* create new hash table */
     data_someip_services = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, NULL);
 
-    for (unsigned i = 0; i < someip_service_ident_num; i++) {
-        g_hash_table_insert(data_someip_services, GUINT_TO_POINTER(someip_service_ident[i].id), someip_service_ident[i].name);
+    for (unsigned i = 0; i < someip_service_ident_num; i++)
+    {
+        someip_service_ident[i].hf_id = NULL;
+        g_hash_table_insert(data_someip_services, GUINT_TO_POINTER(someip_service_ident[i].id), &someip_service_ident[i]);
     }
 }
 
-
 /*** SOME/IP Methods/Events/Fields ***/
-UAT_HEX_CB_DEF      (someip_method_ident, id,   generic_two_id_string_t)
-UAT_HEX_CB_DEF      (someip_method_ident, id2,  generic_two_id_string_t)
-UAT_CSTRING_CB_DEF  (someip_method_ident, name, generic_two_id_string_t)
+UAT_HEX_CB_DEF(someip_method_ident, id, someip_method_entry_t)
+UAT_HEX_CB_DEF(someip_method_ident, id2, someip_method_entry_t)
+UAT_CSTRING_CB_DEF(someip_method_ident, name, someip_method_entry_t)
+UAT_CSTRING_CB_DEF(someip_method_ident, filter_string, someip_method_entry_t)
 
 static void
 reset_someip_method_cb(void) {
+    proto_deregister_all_fields_with_prefix(proto_someip, SOMEIP_METHOD_FILTER_PREFIX);
+    deregister_dynamic_hf_data(&dynamic_hf_method, &dynamic_hf_method_size);
+
     /* destroy old hash table, if it exists */
     if (data_someip_methods) {
         g_hash_table_destroy(data_someip_methods);
         data_someip_methods = NULL;
     }
+
+    set_prefs_changed();
 }
 
 static void
@@ -1043,8 +1217,9 @@ post_update_someip_method_cb(void) {
     data_someip_methods = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, NULL);
 
     for (unsigned i = 0; i < someip_method_ident_num; i++) {
+        someip_method_ident[i].hf_id = NULL;
         uint32_t key = (((uint32_t)someip_method_ident[i].id & 0xffff) << 16) | ((uint32_t)someip_method_ident[i].id2 & 0xffff);
-        g_hash_table_insert(data_someip_methods, GUINT_TO_POINTER(key), someip_method_ident[i].name);
+        g_hash_table_insert(data_someip_methods, GUINT_TO_POINTER(key), &someip_method_ident[i]);
     }
 }
 
@@ -2892,6 +3067,124 @@ update_dynamic_bitfield_hf_entry(void *key _U_, void *value, void *data) {
 }
 
 static void
+update_dynamic_hf_entries_someip_service(void)
+{
+    proto_deregister_all_fields_with_prefix(proto_someip, SOMEIP_SERVICE_FILTER_PREFIX);
+
+    deregister_dynamic_hf_data(&dynamic_hf_service, &dynamic_hf_service_size);
+
+    if (someip_service_ident == NULL || someip_service_ident_num == 0)
+    {
+        return;
+    }
+
+    unsigned needed = 0;
+    for (unsigned i = 0; i < someip_service_ident_num; i++)
+    {
+        someip_service_ident[i].hf_id = NULL;
+        if (someip_service_ident[i].filter_string != NULL && someip_service_ident[i].filter_string[0] != '\0')
+        {
+            needed++;
+        }
+    }
+
+    if (needed == 0)
+    {
+        return;
+    }
+
+    allocate_dynamic_hf_data(&dynamic_hf_service, &dynamic_hf_service_size, needed);
+
+    unsigned pos = 0;
+    for (unsigned i = 0; i < someip_service_ident_num; i++)
+    {
+        someip_service_entry_t *service = &someip_service_ident[i];
+        if (service->filter_string == NULL || service->filter_string[0] == '\0')
+        {
+            continue;
+        }
+
+        hf_register_info *hf_entry = &dynamic_hf_service[pos];
+        int *hf_id = g_new(int, 1);
+        *hf_id = 0;
+        hf_entry->p_id = hf_id;
+        hf_entry->hfinfo.name = ws_strdup_printf("%s (0x%04x)", service->name, service->id);
+        hf_entry->hfinfo.abbrev = ws_strdup_printf("%s%s", SOMEIP_SERVICE_FILTER_PREFIX, service->filter_string);
+        hf_entry->hfinfo.type = FT_BYTES;
+        hf_entry->hfinfo.display = BASE_NONE;
+        hf_entry->hfinfo.strings = NULL;
+        hf_entry->hfinfo.bitmask = 0;
+        hf_entry->hfinfo.blurb = NULL;
+
+        HFILL_INIT(dynamic_hf_service[pos]);
+
+        service->hf_id = hf_id;
+        pos++;
+    }
+
+    proto_register_field_array(proto_someip, dynamic_hf_service, needed);
+}
+
+static void
+update_dynamic_hf_entries_someip_method(void)
+{
+    proto_deregister_all_fields_with_prefix(proto_someip, SOMEIP_METHOD_FILTER_PREFIX);
+
+    deregister_dynamic_hf_data(&dynamic_hf_method, &dynamic_hf_method_size);
+
+    if (someip_method_ident == NULL || someip_method_ident_num == 0)
+    {
+        return;
+    }
+
+    unsigned needed = 0;
+    for (unsigned i = 0; i < someip_method_ident_num; i++)
+    {
+        someip_method_ident[i].hf_id = NULL;
+        if (someip_method_ident[i].filter_string != NULL && someip_method_ident[i].filter_string[0] != '\0')
+        {
+            needed++;
+        }
+    }
+
+    if (needed == 0)
+    {
+        return;
+    }
+
+    allocate_dynamic_hf_data(&dynamic_hf_method, &dynamic_hf_method_size, needed);
+
+    unsigned pos = 0;
+    for (unsigned i = 0; i < someip_method_ident_num; i++)
+    {
+        someip_method_entry_t *method = &someip_method_ident[i];
+        if (method->filter_string == NULL || method->filter_string[0] == '\0')
+        {
+            continue;
+        }
+
+        hf_register_info *hf_entry = &dynamic_hf_method[pos];
+        int *hf_id = g_new(int, 1);
+        *hf_id = 0;
+        hf_entry->p_id = hf_id;
+        hf_entry->hfinfo.name = ws_strdup_printf("%s (0x%04x/0x%04x)", method->name, method->id, method->id2);
+        hf_entry->hfinfo.abbrev = ws_strdup_printf("%s%s", SOMEIP_METHOD_FILTER_PREFIX, method->filter_string);
+        hf_entry->hfinfo.type = FT_BYTES;
+        hf_entry->hfinfo.display = BASE_NONE;
+        hf_entry->hfinfo.strings = NULL;
+        hf_entry->hfinfo.bitmask = 0;
+        hf_entry->hfinfo.blurb = NULL;
+
+        HFILL_INIT(dynamic_hf_method[pos]);
+
+        method->hf_id = hf_id;
+        pos++;
+    }
+
+    proto_register_field_array(proto_someip, dynamic_hf_method, needed);
+}
+
+static void
 update_dynamic_hf_entries_someip_parameter(void) {
     proto_deregister_all_fields_with_prefix(proto_someip, SOMEIP_NAME_PREFIX);
 
@@ -4015,6 +4308,8 @@ dissect_someip_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     const char     *service_description = NULL;
     const char     *method_description = NULL;
     const char     *client_description = NULL;
+    someip_service_entry_t *service_entry = NULL;
+    someip_method_entry_t *method_entry = NULL;
     someip_info_t   someip_data = SOMEIP_INFO_T_INIT;
 
     uint32_t        someip_payload_length = 0;
@@ -4051,26 +4346,49 @@ dissect_someip_message(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void
     proto_item_set_hidden(ti);
 
     /* Service ID */
+    uint32_t service_offset = offset;
     ti = proto_tree_add_item_ret_uint(someip_tree, hf_someip_serviceid, tvb, offset, 2, ENC_BIG_ENDIAN, &someip_serviceid);
     someip_data.service_id = someip_serviceid;
-    service_description = someip_lookup_service_name(someip_serviceid);
+    service_entry = someip_lookup_service_entry(someip_serviceid);
+    if (service_entry != NULL)
+    {
+        service_description = service_entry->name;
+    }
+    else
+    {
+        service_description = NULL;
+    }
     if (service_description != NULL) {
         proto_item_append_text(ti, " (%s)", service_description);
         ti = proto_tree_add_string(someip_tree, hf_someip_servicename, tvb, offset, 2, service_description);
         proto_item_set_generated(ti);
         proto_item_set_hidden(ti);
     }
+    if (service_entry != NULL && service_entry->hf_id != NULL)
+    {
+        proto_item *service_filter = proto_tree_add_item(someip_tree, *(service_entry->hf_id), tvb, service_offset, 2, ENC_NA);
+        proto_item_set_generated(service_filter);
+        proto_item_set_hidden(service_filter);
+    }
     offset += 2;
 
     /* Method ID */
+    uint32_t method_offset = offset;
     ti = proto_tree_add_item_ret_uint(someip_tree, hf_someip_methodid, tvb, offset, 2, ENC_BIG_ENDIAN, &someip_methodid);
     someip_data.method_id = someip_methodid;
-    method_description = someip_lookup_method_name(someip_serviceid, someip_methodid);
+    method_entry = someip_lookup_method_entry(someip_serviceid, someip_methodid);
+    method_description = method_entry ? method_entry->name : NULL;
     if (method_description != NULL) {
         proto_item_append_text(ti, " (%s)", method_description);
         ti = proto_tree_add_string(someip_tree, hf_someip_methodname , tvb, offset, 2, method_description);
         proto_item_set_generated(ti);
         proto_item_set_hidden(ti);
+    }
+    if (method_entry != NULL && method_entry->hf_id != NULL)
+    {
+        proto_item *method_filter = proto_tree_add_item(someip_tree, *(method_entry->hf_id), tvb, method_offset, 2, ENC_NA);
+        proto_item_set_generated(method_filter);
+        proto_item_set_hidden(method_filter);
     }
     offset += 2;
 
@@ -4547,15 +4865,19 @@ proto_register_someip(void) {
     static uat_field_t someip_service_uat_fields[] = {
         UAT_FLD_HEX(someip_service_ident, id,                       "Service ID",               "ID of the SOME/IP Service (16bit hex without leading 0x)"),
         UAT_FLD_CSTRING(someip_service_ident, name,                 "Service Name",             "Name of the SOME/IP Service (string)"),
-        UAT_END_FIELDS
-    };
+        UAT_FLD_CSTRING(someip_service_ident, filter_string,        "Filter String", "Optional suffix appended to someip.service. for bytes-based filters"),
+        UAT_END_FIELDS};
+
+    static const char *someip_service_uat_defaults[] = {NULL, NULL, ""};
 
     static uat_field_t someip_method_uat_fields[] = {
         UAT_FLD_HEX(someip_method_ident, id,                        "Service ID",               "ID of the SOME/IP Service (16bit hex without leading 0x)"),
         UAT_FLD_HEX(someip_method_ident, id2,                       "Methods ID",               "ID of the SOME/IP Method/Event/Notifier (16bit hex without leading 0x)"),
         UAT_FLD_CSTRING(someip_method_ident, name,                  "Method Name",              "Name of the SOME/IP Method/Event/Notifier (string)"),
-        UAT_END_FIELDS
-    };
+        UAT_FLD_CSTRING(someip_method_ident, filter_string,         "Filter String",            "Optional suffix appended to someip.method. for bytes-based filters"),
+        UAT_END_FIELDS};
+
+    static const char *someip_method_uat_defaults[] = {NULL, NULL, NULL, ""};
 
     static uat_field_t someip_eventgroup_uat_fields[] = {
         UAT_FLD_HEX(someip_eventgroup_ident, id,                    "Service ID",               "ID of the SOME/IP Service (16bit hex without leading 0x)"),
@@ -4738,39 +5060,41 @@ proto_register_someip(void) {
 
     /* UATs */
     someip_service_uat = uat_new("SOME/IP Services",
-        sizeof(generic_one_id_string_t),                   /* record size           */
-        DATAFILE_SOMEIP_SERVICES,                          /* filename              */
-        true,                                              /* from profile          */
-        (void **) &someip_service_ident,                   /* data_ptr              */
-        &someip_service_ident_num,                         /* numitems_ptr          */
-        UAT_AFFECTS_DISSECTION,                            /* but not fields        */
-        NULL,                                              /* help                  */
-        copy_generic_one_id_string_cb,                     /* copy callback         */
-        update_serviceid,                                  /* update callback       */
-        free_generic_one_id_string_cb,                     /* free callback         */
-        post_update_someip_service_cb,                     /* post update callback  */
-        reset_someip_service_cb,                           /* reset callback        */
-        someip_service_uat_fields                          /* UAT field definitions */
+        sizeof(someip_service_entry_t),              /* record size           */
+        DATAFILE_SOMEIP_SERVICES,                    /* filename              */
+        true,                                        /* from profile          */
+        (void **)&someip_service_ident,              /* data_ptr              */
+        &someip_service_ident_num,                   /* numitems_ptr          */
+        UAT_AFFECTS_DISSECTION | UAT_AFFECTS_FIELDS, /* affects fields when dynamic filters change */
+        NULL,                                        /* help                  */
+        copy_someip_service_entry_cb,                /* copy callback         */
+        update_someip_service_entry,                 /* update callback       */
+        free_someip_service_entry_cb,                /* free callback         */
+        post_update_someip_service_cb,               /* post update callback  */
+        reset_someip_service_cb,                     /* reset callback        */
+        someip_service_uat_fields                    /* UAT field definitions */
     );
+    uat_set_default_values(someip_service_uat, someip_service_uat_defaults);
 
     prefs_register_uat_preference(someip_module, "services", "SOME/IP Services",
         "A table to define names of SOME/IP services", someip_service_uat);
 
     someip_method_uat = uat_new("SOME/IP Methods/Events/Fields",
-        sizeof(generic_two_id_string_t),                    /* record size           */
-        DATAFILE_SOMEIP_METHODS,                            /* filename              */
-        true,                                               /* from profile          */
-        (void **) &someip_method_ident,                     /* data_ptr              */
-        &someip_method_ident_num,                           /* numitems_ptr          */
-        UAT_AFFECTS_DISSECTION,                             /* but not fields        */
-        NULL,                                               /* help                  */
-        copy_generic_two_id_string_cb,                      /* copy callback         */
-        update_two_identifier_16bit_check_both,             /* update callback       */
-        free_generic_two_id_string_cb,                      /* free callback         */
-        post_update_someip_method_cb,                       /* post update callback  */
-        reset_someip_method_cb,                             /* reset callback        */
-        someip_method_uat_fields                            /* UAT field definitions */
+        sizeof(someip_method_entry_t),               /* record size           */
+        DATAFILE_SOMEIP_METHODS,                     /* filename              */
+        true,                                        /* from profile          */
+        (void **)&someip_method_ident,               /* data_ptr              */
+        &someip_method_ident_num,                    /* numitems_ptr          */
+        UAT_AFFECTS_DISSECTION | UAT_AFFECTS_FIELDS, /* affects filters       */
+        NULL,                                        /* help                  */
+        copy_someip_method_entry_cb,                 /* copy callback         */
+        update_someip_method_entry,                  /* update callback       */
+        free_someip_method_entry_cb,                 /* free callback         */
+        post_update_someip_method_cb,                /* post update callback  */
+        reset_someip_method_cb,                      /* reset callback        */
+        someip_method_uat_fields                     /* UAT field definitions */
     );
+    uat_set_default_values(someip_method_uat, someip_method_uat_defaults);
 
     prefs_register_uat_preference(someip_module, "methods", "SOME/IP Methods",
         "A table to define names of SOME/IP methods", someip_method_uat);
@@ -5035,6 +5359,8 @@ proto_reg_handoff_someip(void) {
         initialized = true;
     }
 
+    update_dynamic_hf_entries_someip_service();
+    update_dynamic_hf_entries_someip_method();
     update_dynamic_hf_entries_someip_parameter();
 }
 

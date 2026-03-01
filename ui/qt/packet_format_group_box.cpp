@@ -10,6 +10,7 @@
 #include "packet_format_group_box.h"
 #include <ui_packet_format_group_box.h>
 #include <ui_packet_format_json_group_box.h>
+#include <ui_packet_format_wbf_group_box.h>
 
 #include <epan/print.h>
 
@@ -258,4 +259,30 @@ void PacketFormatJSONGroupBox::updatePrintArgs(print_args_t& print_args)
     print_args.print_dissections = valuesEnabled() ?
         print_dissections_expanded : print_dissections_none;
     print_args.print_hex = bytesEnabled();
+}
+
+/* WBF */
+
+PacketFormatWBFGroupBox::PacketFormatWBFGroupBox(QWidget *parent) : PacketFormatGroupBox(parent),
+                                                                    pf_ui_(new Ui::PacketFormatWBFGroupBox())
+{
+    pf_ui_->setupUi(this);
+    setTitle(tr("WBF Options"));
+}
+
+PacketFormatWBFGroupBox::~PacketFormatWBFGroupBox()
+{
+    delete pf_ui_;
+}
+
+bool PacketFormatWBFGroupBox::isValid() const
+{
+    return true;
+}
+
+void PacketFormatWBFGroupBox::updatePrintArgs(print_args_t &print_args)
+{
+    print_args.wbf_include_buffers = pf_ui_->buffersCheckBox->isChecked();
+    print_args.wbf_include_columns = pf_ui_->columnsCheckBox->isChecked();
+    print_args.wbf_include_colors = pf_ui_->colorsCheckBox->isChecked();
 }

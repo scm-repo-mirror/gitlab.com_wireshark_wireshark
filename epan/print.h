@@ -104,6 +104,11 @@ WS_DLL_PUBLIC void write_pdml_preamble(FILE *fh, const char* filename, const cha
 WS_DLL_PUBLIC void write_pdml_proto_tree(output_fields_t* fields, epan_dissect_t *edt, column_info *cinfo, FILE *fh, bool use_color);
 WS_DLL_PUBLIC void write_pdml_finale(FILE *fh);
 
+WS_DLL_PUBLIC void write_wbf_preamble(FILE *fh, const char *filename, column_info *cinfo, bool include_buffers, bool include_columns);
+WS_DLL_PUBLIC void write_wbf_proto_tree(output_fields_t *fields, epan_dissect_t *edt, FILE *fh, bool use_color, bool include_buffers, bool include_columns, GHashTable *field_dict, char **column_cache, uint32_t column_count);
+WS_DLL_PUBLIC void write_wbf_finale(FILE *fh);
+WS_DLL_PUBLIC void wbf_field_cache_entry_free(gpointer data);
+
 // Implementations of proto_node_children_grouper_func
 // Groups each child separately
 WS_DLL_PUBLIC GSList *proto_node_group_children_by_unique(proto_node *node);

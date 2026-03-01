@@ -32,6 +32,8 @@
 #include <wsutil/str_util.h>
 #include <wsutil/ws_assert.h>
 #include <epan/strutil.h>
+#include <epan/except.h>
+#include <epan/exceptions.h>
 #include <ftypes/ftypes.h>
 
 #define PDML_VERSION "0"
@@ -54,6 +56,74 @@ typedef struct {
     GSList         *src_list;
     wmem_map_t     *filter;
 } write_pdml_data;
+
+/* Union for storing cached field values efficiently */
+typedef union
+{
+    uint8_t boolean; /* WBF_TYPE_BOOLEAN */
+    uint32_t uint32; /* WBF_TYPE_UINT32 */
+    uint64_t uint64; /* WBF_TYPE_UINT64 */
+    int32_t int32;   /* WBF_TYPE_INT32 */
+    int64_t int64;   /* WBF_TYPE_INT64 */
+    float float32;   /* WBF_TYPE_FLOAT */
+    double float64;  /* WBF_TYPE_DOUBLE */
+    struct           /* WBF_TYPE_ABSOLUTE_TIME / RELATIVE_TIME */
+    {
+        int64_t secs;
+        int nsecs;
+    } time;
+    struct /* WBF_TYPE_IPv4 */
+    {
+        uint32_t addr;
+    } ipv4;
+    struct /* WBF_TYPE_IPv6 */
+    {
+        uint8_t bytes[16];
+    } ipv6;
+    struct /* WBF_TYPE_MAC48 */
+    {
+        uint8_t bytes[6];
+    } mac48;
+    struct /* WBF_TYPE_BYTES, WBF_TYPE_OID, WBF_TYPE_PROTOCOL */
+    {
+        uint8_t *data;
+        size_t len;
+    } bytes;
+    struct /* WBF_TYPE_STRING */
+    {
+        char *str;
+        size_t len; /* Length (excluding null terminator) */
+    } string;
+    struct /* WBF_TYPE_GUID */
+    {
+        uint32_t data1;
+        uint16_t data2;
+        uint16_t data3;
+        uint8_t data4[8];
+    } guid;
+} wbf_cached_value;
+
+/* Structure to store the last value and representation for a field */
+typedef struct
+{
+    uint32_t field_index;          /* 0-based field index */
+    char *last_representation;     /* Last representation string (owned) */
+    wbf_cached_value cached_value; /* Last field value */
+    uint8_t last_wbf_type;         /* WBF type (e.g., WBF_TYPE_UINT32) - needed to know which union member is valid for cleanup */
+    bool has_cached_value;         /* Whether cached_value is valid */
+} wbf_field_cache_entry;
+
+typedef struct
+{
+    FILE *file;
+    GSList *src_list;
+    wmem_map_t *filter;
+    GHashTable *field_dict; /* Maps hfinfo->id (gint) → wbf_field_cache_entry* */
+    char **column_cache;    /* Array of cached column values (strings) for SAME_AS_PREVIOUS optimization */
+    uint32_t column_count;  /* Number of columns in cache */
+    bool include_buffers;   /* Whether buffers are included in output */
+    bool include_columns;   /* Whether columns are included in output */
+} write_wbf_data;
 
 typedef struct {
     GSList         *src_list;
@@ -88,6 +158,7 @@ struct _output_fields {
 static char *get_field_hex_value(GSList *src_list, field_info *fi);
 static void proto_tree_print_node(proto_node *node, void *data);
 static void proto_tree_write_node_pdml(proto_node *node, void *data);
+static void proto_tree_write_node_wbf(proto_node *node, void *data);
 static void proto_tree_write_node_ek(proto_node *node, write_json_data *data);
 static struct data_source* get_field_data_source(GSList *src_list, field_info *fi, uint32_t *idx);
 static const uint8_t *get_field_data(GSList *src_list, field_info *fi);
@@ -101,8 +172,10 @@ static void write_specified_fields(fields_format format,
                                    epan_dissect_t *edt, column_info *cinfo,
                                    FILE *fh,
                                    json_dumper *dumper);
-static void print_escaped_xml(FILE *fh, const char *unescaped_string);
-static void print_escaped_csv(FILE *fh, const char *unescaped_string, char delimiter, char quote_char, bool escape_wsp);
+static void print_escaped_xml(FILE *file, const char *unescaped_string);
+static void print_escaped_csv(FILE *file, const char *unescaped_string, char delimiter, char quote_char, bool escape_wsp);
+static void print_wbf_packet_info(epan_dissect_t *edt, FILE *file, bool use_color, bool include_buffers, bool include_columns, char **column_cache, uint32_t column_count);
+static void wbf_write_field_value(write_wbf_data *pdata, field_info *fi, wbf_field_cache_entry *cache_entry, bool is_new_field);
 
 typedef void (*proto_node_value_writer)(proto_node *, write_json_data *);
 static void write_json_index(json_dumper *dumper, epan_dissect_t *edt);
@@ -1512,6 +1585,1657 @@ write_pdml_finale(FILE *fh)
     fputs("</pdml>\n", fh);
 }
 
+/*
+ * Wireshark Binary Format (WBF) output routines
+ */
+
+/* WBF Magic Cookie (36 bytes):
+ * - First 4 bytes: "WBF\n" (0x57 0x42 0x46 0x0A)
+ * - Next 32 bytes: SHA256 hash of "WBF\n"
+ *
+ * This 36-byte magic cookie provides sufficient entropy for robust file type
+ * detection heuristics and magic number databases (e.g., libmagic/file command).
+ *
+ * The magic cookie as uint32 sequences for easy recognition:
+ * Little-endian: 0x0A464257, 0x94150FBC, 0x835A02EA, 0x2B7779AD, 0x38DF0C1F, 0x1AFD1565, 0x572576FC, 0xCFAC998A, 0xA412C940
+ * Big-endian:    0x5742460A, 0xBC0F1594, 0xEA025A83, 0xAD79772B, 0x1F0CDF38, 0x6515FD1A, 0xFC762557, 0x8A99ACCF, 0x40C912A4
+ */
+static const uint8_t WBF_MAGIC[36] = {
+    0x57, 0x42, 0x46, 0x0A, 0xBC, 0x0F, 0x15, 0x94, 0xEA, 0x02, 0x5A, 0x83, 0xAD, 0x79, 0x77, 0x2B,
+    0x1F, 0x0C, 0xDF, 0x38, 0x65, 0x15, 0xFD, 0x1A, 0xFC, 0x76, 0x25, 0x57, 0x8A, 0x99, 0xAC, 0xCF,
+    0x40, 0xC9, 0x12, 0xA4};
+
+#define WBF_MAGIC_SIZE 36
+#define WBF_VERSION 1
+
+/* WBF file header flags (bitfield) */
+#define WBF_FLAG_ENDIAN 0x01  /* Bit 0: Little-endian byte order */
+#define WBF_FLAG_BUFFERS 0x02 /* Bit 1: Include buffers */
+#define WBF_FLAG_COLUMNS 0x04 /* Bit 2: Include column data */
+
+/* WBF field flags (bitfield) */
+#define WBF_FIELD_FLAG_HIDDEN 0x01           /* Bit 0: Hidden field */
+#define WBF_FIELD_FLAG_GENERATED 0x02        /* Bit 1: Generated by dissector */
+#define WBF_FIELD_FLAG_SAME_REPRESENTATION 0x04 /* Bit 2: Same representation as previous */
+#define WBF_FIELD_FLAG_CHILD_COUNT_MASK 0xF8    /* Bits 3-7: Child count (0-30), 31 = use separate VarInt */
+#define WBF_FIELD_FLAG_CHILD_COUNT_SHIFT 3      /* Shift amount for child count bits */
+#define WBF_FIELD_FLAG_CHILD_COUNT_ESCAPE 31 /* Value indicating child_count >= 31, followed by VarInt */
+
+/* WBF special marker values */
+#define WBF_NO_BUFFER 0                 /* No buffer reference */
+#define WBF_INVALID_POSITION 0          /* Invalid buffer position */
+#define WBF_NEW_FIELD_MARKER 0xFFFFFFFF /* New field definition marker */
+
+/* WBF encoding types - mapped from Wireshark field types (FT_*) */
+#define WBF_TYPE_NONE 0x00
+#define WBF_TYPE_PROTOCOL 0x01
+#define WBF_TYPE_UINT32 0x02
+#define WBF_TYPE_INT32 0x03
+#define WBF_TYPE_UINT64 0x04
+#define WBF_TYPE_INT64 0x05
+#define WBF_TYPE_STRING 0x06
+#define WBF_TYPE_BYTES 0x07
+#define WBF_TYPE_BOOLEAN 0x08
+#define WBF_TYPE_FLOAT 0x09
+#define WBF_TYPE_DOUBLE 0x0A
+#define WBF_TYPE_ABSOLUTE_TIME 0x0B
+#define WBF_TYPE_RELATIVE_TIME 0x0C
+#define WBF_TYPE_IPv4 0x0D
+#define WBF_TYPE_IPv6 0x0E
+#define WBF_TYPE_MAC48 0x0F
+#define WBF_TYPE_GUID 0x10
+#define WBF_TYPE_OID 0x11
+#define WBF_TYPE_SAME_AS_PREVIOUS 0x12 /* Value is the same as previous occurrence of this field */
+#define WBF_TYPE_OTHER 0xFF
+
+/* Fixed-length string types (1-16 bytes) - no length field needed */
+#define WBF_TYPE_STRING_1 0x20
+#define WBF_TYPE_STRING_2 0x21
+#define WBF_TYPE_STRING_3 0x22
+#define WBF_TYPE_STRING_4 0x23
+#define WBF_TYPE_STRING_5 0x24
+#define WBF_TYPE_STRING_6 0x25
+#define WBF_TYPE_STRING_7 0x26
+#define WBF_TYPE_STRING_8 0x27
+#define WBF_TYPE_STRING_9 0x28
+#define WBF_TYPE_STRING_10 0x29
+#define WBF_TYPE_STRING_11 0x2A
+#define WBF_TYPE_STRING_12 0x2B
+#define WBF_TYPE_STRING_13 0x2C
+#define WBF_TYPE_STRING_14 0x2D
+#define WBF_TYPE_STRING_15 0x2E
+#define WBF_TYPE_STRING_16 0x2F
+
+/* Fixed-length byte array types (1-16 bytes) - no length field needed */
+#define WBF_TYPE_BYTES_1 0x30
+#define WBF_TYPE_BYTES_2 0x31
+#define WBF_TYPE_BYTES_3 0x32
+#define WBF_TYPE_BYTES_4 0x33
+#define WBF_TYPE_BYTES_5 0x34
+#define WBF_TYPE_BYTES_6 0x35
+#define WBF_TYPE_BYTES_7 0x36
+#define WBF_TYPE_BYTES_8 0x37
+#define WBF_TYPE_BYTES_9 0x38
+#define WBF_TYPE_BYTES_10 0x39
+#define WBF_TYPE_BYTES_11 0x3A
+#define WBF_TYPE_BYTES_12 0x3B
+#define WBF_TYPE_BYTES_13 0x3C
+#define WBF_TYPE_BYTES_14 0x3D
+#define WBF_TYPE_BYTES_15 0x3E
+#define WBF_TYPE_BYTES_16 0x3F
+
+/* Optimized integer types - smaller representation for common values */
+#define WBF_TYPE_UINT32_1B 0x40 /* UINT32 that fits in 1 byte (0-255) */
+#define WBF_TYPE_UINT32_2B 0x41 /* UINT32 that fits in 2 bytes (0-65535) */
+#define WBF_TYPE_INT32_1B 0x42  /* INT32 that fits in 1 signed byte (-128 to 127) */
+#define WBF_TYPE_INT32_2B 0x43  /* INT32 that fits in 2 signed bytes (-32768 to 32767) */
+#define WBF_TYPE_UINT64_1B 0x44 /* UINT64 that fits in 1 byte (0-255) */
+#define WBF_TYPE_UINT64_2B 0x45 /* UINT64 that fits in 2 bytes (0-65535) */
+#define WBF_TYPE_UINT64_4B 0x46 /* UINT64 that fits in 4 bytes (0-4294967295) */
+#define WBF_TYPE_INT64_1B 0x47  /* INT64 that fits in 1 signed byte (-128 to 127) */
+#define WBF_TYPE_INT64_2B 0x48  /* INT64 that fits in 2 signed bytes (-32768 to 32767) */
+#define WBF_TYPE_INT64_4B 0x49  /* INT64 that fits in 4 signed bytes (-2147483648 to 2147483647) */
+
+/* Helper function to write a variable-length integer using LEB128 encoding
+ * This uses standard unsigned LEB128 (Little Endian Base 128):
+ * - Each byte uses bit 7 as continuation bit (1 = more bytes follow, 0 = last byte)
+ * - Bits 0-6 (7 bits) contain the actual value
+ * - Bytes are ordered little-endian (least significant first)
+ *
+ * Examples:
+ * - Value 0-127 (0x00-0x7F): 1 byte [0x00-0x7F]
+ * - Value 128 (0x80): 2 bytes [0x80, 0x01] = 0x80 | (0x01 << 7)
+ * - Value 0xFFFFFFFF: 5 bytes [0xFF, 0xFF, 0xFF, 0xFF, 0x0F]
+ */
+static void
+wbf_write_varint(FILE *file, uint32_t value)
+{
+    uint8_t buffer[5]; /* Maximum 5 bytes for 32-bit value */
+    int length = 0;
+
+    do
+    {
+        /* Take lower 7 bits */
+        buffer[length] = (uint8_t)(value & 0x7F);
+        value >>= 7;
+
+        /* Set continuation bit if more data remains */
+        if (value != 0)
+        {
+            buffer[length] |= 0x80;
+        }
+
+        length++;
+    } while (value != 0);
+
+    /* Write all bytes at once */
+    fwrite(buffer, 1, length, file);
+}
+
+/* Helper function to write a string with variable-length encoding
+ * Uses wbf_write_varint() for length encoding, then writes UTF-8 string data
+ * Maximum string length is 0xFFFFFFFF (4,294,967,295 bytes)
+ */
+static void
+wbf_write_string(FILE *file, const char *str)
+{
+    size_t string_length = 0;
+    if (str != NULL)
+    {
+        string_length = strlen(str);
+
+        /* Check if string length exceeds maximum supported size */
+        if (string_length > 0xFFFFFFFFUL)
+        {
+            fprintf(stderr, "Error: String length (%zu bytes) exceeds maximum supported size (4,294,967,295 bytes)\n", string_length);
+            exit(1);
+        }
+    }
+
+    /* Write variable-length encoded length */
+    wbf_write_varint(file, (uint32_t)string_length);
+
+    if (string_length > 0)
+    {
+        fwrite(str, 1, string_length, file);
+    }
+}
+
+/* Helper function to write a column value with SAME_AS_PREVIOUS optimization
+ * Uses length-based encoding:
+ * - Length = 0: Column has same value as previous packet (SAME_AS_PREVIOUS)
+ * - Length > 0: Actual string length + 1, followed by string data
+ *
+ * Parameters:
+ * - file: Output file
+ * - str: Column string to write (can be NULL)
+ * - cached_str: Pointer to cached string (will be updated if value changes)
+ *
+ * Returns: true if value was written, false if SAME_AS_PREVIOUS was used
+ */
+static bool
+wbf_write_column(FILE *file, const char *str, char **cached_str)
+{
+    /* Check if we have a cached value and if it matches */
+    bool same_as_previous = false;
+    if (cached_str != NULL && *cached_str != NULL)
+    {
+        if (str != NULL && strcmp(*cached_str, str) == 0)
+        {
+            same_as_previous = true;
+        }
+        else if (str == NULL && *cached_str == NULL)
+        {
+            same_as_previous = true;
+        }
+    }
+
+    if (same_as_previous)
+    {
+        /* Write length = 0 to indicate SAME_AS_PREVIOUS */
+        wbf_write_varint(file, 0);
+        return false;
+    }
+    else
+    {
+        /* Write actual string length + 1, then string data */
+        size_t string_length = str ? strlen(str) : 0;
+
+        /* Check if string length exceeds maximum */
+        if (string_length > 0xFFFFFFFEUL) /* Max is 0xFFFFFFFF - 1 */
+        {
+            fprintf(stderr, "Error: Column string length (%zu bytes) exceeds maximum (4,294,967,294 bytes)\n", string_length);
+            exit(1);
+        }
+
+        /* Write length + 1 (so 0 is reserved for SAME_AS_PREVIOUS) */
+        wbf_write_varint(file, (uint32_t)(string_length + 1));
+
+        /* Write string data directly with known length */
+        if (string_length > 0)
+        {
+            fwrite(str, 1, string_length, file);
+        }
+
+        /* Update cache - use malloc + memcpy instead of strdup for efficiency */
+        if (cached_str != NULL)
+        {
+            if (*cached_str != NULL)
+            {
+                g_free(*cached_str);
+            }
+            if (string_length > 0)
+            {
+                *cached_str = (char *)g_malloc(string_length + 1);
+                memcpy(*cached_str, str, string_length);
+                (*cached_str)[string_length] = '\0';
+            }
+            else
+            {
+                *cached_str = NULL;
+            }
+        }
+
+        return true;
+    }
+}
+
+/* Helper function to free a wbf_field_cache_entry */
+void wbf_field_cache_entry_free(gpointer data)
+{
+    wbf_field_cache_entry *entry = (wbf_field_cache_entry *)data;
+    if (entry != NULL)
+    {
+        if (entry->last_representation != NULL)
+        {
+            g_free(entry->last_representation);
+        }
+        /* Free dynamically allocated data in cached_value if needed
+         * IMPORTANT: Since cached_value is a union, we MUST know the type
+         * to avoid double-free (string.str and bytes.data overlap in memory)
+         */
+        if (entry->has_cached_value)
+        {
+            /* Check if WBF type is a string type */
+            if ((entry->last_wbf_type >= WBF_TYPE_STRING_1 && entry->last_wbf_type <= WBF_TYPE_STRING_16) ||
+                entry->last_wbf_type == WBF_TYPE_STRING)
+            {
+                if (entry->cached_value.string.str != NULL)
+                {
+                    g_free(entry->cached_value.string.str);
+                }
+            }
+            /* Check if WBF type is a bytes type */
+            else if ((entry->last_wbf_type >= WBF_TYPE_BYTES_1 && entry->last_wbf_type <= WBF_TYPE_BYTES_16) ||
+                     entry->last_wbf_type == WBF_TYPE_BYTES ||
+                     entry->last_wbf_type == WBF_TYPE_OID ||
+                     entry->last_wbf_type == WBF_TYPE_PROTOCOL)
+            {
+                if (entry->cached_value.bytes.data != NULL)
+                {
+                    g_free(entry->cached_value.bytes.data);
+                }
+            }
+            /* Other WBF types don't have dynamically allocated data */
+        }
+        g_free(entry);
+    }
+}
+
+/* Helper function to write a byte array with variable-length encoding
+ * Uses wbf_write_varint() for length encoding, then writes raw byte data
+ */
+static void
+wbf_write_bytes(FILE *file, const uint8_t *data, uint32_t byte_count)
+{
+    /* If data is NULL, write length as 0 */
+    if (data == NULL)
+    {
+        byte_count = 0;
+    }
+
+    /* Write variable-length encoded count */
+    wbf_write_varint(file, byte_count);
+
+    if (byte_count > 0)
+    {
+        fwrite(data, 1, byte_count, file);
+    }
+}
+
+/* Write field value in binary format based on field type */
+static void
+wbf_write_field_value(write_wbf_data *pdata, field_info *fi, wbf_field_cache_entry *cache_entry, bool is_new_field)
+{
+    uint8_t field_type;
+
+    if (!fi || !fi->hfinfo || !fi->value)
+    {
+        /* Write NONE type (no value follows) */
+        field_type = WBF_TYPE_NONE;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        return;
+    }
+
+    /* Extract and write value based on field type */
+    switch (fi->hfinfo->type)
+    {
+    case FT_BOOLEAN:
+    {
+        /* Fixed size: 1 byte */
+        uint8_t boolean_value = fvalue_get_uinteger64(fi->value) ? 1 : 0;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (boolean_value == cache_entry->cached_value.boolean)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Write value */
+        field_type = WBF_TYPE_BOOLEAN;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&boolean_value, sizeof(uint8_t), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.boolean = boolean_value;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_UINT8:
+    case FT_UINT16:
+    case FT_UINT24:
+    case FT_UINT32:
+    case FT_CHAR:
+    case FT_IPXNET:
+    case FT_FRAMENUM:
+    {
+        /* Optimize based on value size */
+        uint32_t unsigned_value = fvalue_get_uinteger(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (unsigned_value == cache_entry->cached_value.uint32)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Write value with size optimization */
+        if (unsigned_value <= 0xFF)
+        {
+            /* Fits in 1 byte */
+            field_type = WBF_TYPE_UINT32_1B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            uint8_t value_1b = (uint8_t)unsigned_value;
+            fwrite(&value_1b, sizeof(uint8_t), 1, pdata->file);
+        }
+        else if (unsigned_value <= 0xFFFF)
+        {
+            /* Fits in 2 bytes */
+            field_type = WBF_TYPE_UINT32_2B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            uint16_t value_2b = (uint16_t)unsigned_value;
+            fwrite(&value_2b, sizeof(uint16_t), 1, pdata->file);
+        }
+        else
+        {
+            /* Full 4 bytes */
+            field_type = WBF_TYPE_UINT32;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            fwrite(&unsigned_value, sizeof(uint32_t), 1, pdata->file);
+        }
+
+        /* Update cache */
+        cache_entry->cached_value.uint32 = unsigned_value;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_INT8:
+    case FT_INT16:
+    case FT_INT24:
+    case FT_INT32:
+    {
+        /* Optimize based on value size */
+        int32_t signed_value = fvalue_get_sinteger(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (signed_value == cache_entry->cached_value.int32)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Write value with size optimization */
+        if (signed_value >= -128 && signed_value <= 127)
+        {
+            /* Fits in 1 signed byte */
+            field_type = WBF_TYPE_INT32_1B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            int8_t value_1b = (int8_t)signed_value;
+            fwrite(&value_1b, sizeof(int8_t), 1, pdata->file);
+        }
+        else if (signed_value >= -32768 && signed_value <= 32767)
+        {
+            /* Fits in 2 signed bytes */
+            field_type = WBF_TYPE_INT32_2B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            int16_t value_2b = (int16_t)signed_value;
+            fwrite(&value_2b, sizeof(int16_t), 1, pdata->file);
+        }
+        else
+        {
+            /* Full 4 bytes */
+            field_type = WBF_TYPE_INT32;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            fwrite(&signed_value, sizeof(int32_t), 1, pdata->file);
+        }
+
+        /* Update cache */
+        cache_entry->cached_value.int32 = signed_value;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_UINT40:
+    case FT_UINT48:
+    case FT_UINT56:
+    case FT_UINT64:
+    case FT_EUI64:
+    {
+        /* Optimize based on value size */
+        uint64_t unsigned_value_64 = fvalue_get_uinteger64(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (unsigned_value_64 == cache_entry->cached_value.uint64)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Write value with size optimization */
+        if (unsigned_value_64 <= 0xFF)
+        {
+            /* Fits in 1 byte */
+            field_type = WBF_TYPE_UINT64_1B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            uint8_t value_1b = (uint8_t)unsigned_value_64;
+            fwrite(&value_1b, sizeof(uint8_t), 1, pdata->file);
+        }
+        else if (unsigned_value_64 <= 0xFFFF)
+        {
+            /* Fits in 2 bytes */
+            field_type = WBF_TYPE_UINT64_2B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            uint16_t value_2b = (uint16_t)unsigned_value_64;
+            fwrite(&value_2b, sizeof(uint16_t), 1, pdata->file);
+        }
+        else if (unsigned_value_64 <= 0xFFFFFFFF)
+        {
+            /* Fits in 4 bytes */
+            field_type = WBF_TYPE_UINT64_4B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            uint32_t value_4b = (uint32_t)unsigned_value_64;
+            fwrite(&value_4b, sizeof(uint32_t), 1, pdata->file);
+        }
+        else
+        {
+            /* Full 8 bytes */
+            field_type = WBF_TYPE_UINT64;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            fwrite(&unsigned_value_64, sizeof(uint64_t), 1, pdata->file);
+        }
+
+        /* Update cache */
+        cache_entry->cached_value.uint64 = unsigned_value_64;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_INT40:
+    case FT_INT48:
+    case FT_INT56:
+    case FT_INT64:
+    {
+        /* Optimize based on value size */
+        int64_t signed_value_64 = fvalue_get_sinteger64(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (signed_value_64 == cache_entry->cached_value.int64)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Write value with size optimization */
+        if (signed_value_64 >= -128 && signed_value_64 <= 127)
+        {
+            /* Fits in 1 signed byte */
+            field_type = WBF_TYPE_INT64_1B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            int8_t value_1b = (int8_t)signed_value_64;
+            fwrite(&value_1b, sizeof(int8_t), 1, pdata->file);
+        }
+        else if (signed_value_64 >= -32768 && signed_value_64 <= 32767)
+        {
+            /* Fits in 2 signed bytes */
+            field_type = WBF_TYPE_INT64_2B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            int16_t value_2b = (int16_t)signed_value_64;
+            fwrite(&value_2b, sizeof(int16_t), 1, pdata->file);
+        }
+        else if (signed_value_64 >= -2147483648LL && signed_value_64 <= 2147483647LL)
+        {
+            /* Fits in 4 signed bytes */
+            field_type = WBF_TYPE_INT64_4B;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            int32_t value_4b = (int32_t)signed_value_64;
+            fwrite(&value_4b, sizeof(int32_t), 1, pdata->file);
+        }
+        else
+        {
+            /* Full 8 bytes */
+            field_type = WBF_TYPE_INT64;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            fwrite(&signed_value_64, sizeof(int64_t), 1, pdata->file);
+        }
+
+        /* Update cache */
+        cache_entry->cached_value.int64 = signed_value_64;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_FLOAT:
+    {
+        /* Fixed size: 4 bytes */
+        double double_precision_value = fvalue_get_floating(fi->value);
+        float float_value = (float)double_precision_value;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (float_value == cache_entry->cached_value.float32)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_FLOAT;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&float_value, sizeof(float), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.float32 = float_value;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_DOUBLE:
+    {
+        /* Fixed size: 8 bytes */
+        double double_value = fvalue_get_floating(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (double_value == cache_entry->cached_value.float64)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_DOUBLE;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&double_value, sizeof(double), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.float64 = double_value;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_ABSOLUTE_TIME:
+    {
+        /* Fixed size: 12 bytes (8 + 4) */
+        const nstime_t *timestamp = fvalue_get_time(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (timestamp->secs == cache_entry->cached_value.time.secs &&
+                timestamp->nsecs == cache_entry->cached_value.time.nsecs)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_ABSOLUTE_TIME;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&timestamp->secs, sizeof(int64_t), 1, pdata->file);
+        fwrite(&timestamp->nsecs, sizeof(int32_t), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.time.secs = timestamp->secs;
+        cache_entry->cached_value.time.nsecs = timestamp->nsecs;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_RELATIVE_TIME:
+    {
+        /* Fixed size: 12 bytes (8 + 4) */
+        const nstime_t *timestamp = fvalue_get_time(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (timestamp->secs == cache_entry->cached_value.time.secs &&
+                timestamp->nsecs == cache_entry->cached_value.time.nsecs)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_RELATIVE_TIME;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&timestamp->secs, sizeof(int64_t), 1, pdata->file);
+        fwrite(&timestamp->nsecs, sizeof(int32_t), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.time.secs = timestamp->secs;
+        cache_entry->cached_value.time.nsecs = timestamp->nsecs;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_STRING:
+    case FT_STRINGZ:
+    case FT_UINT_STRING:
+    case FT_STRINGZPAD:
+    case FT_STRINGZTRUNC:
+    case FT_AX25:
+    {
+        /* Try to get string value - may fail for generated/virtual fields */
+        const char *volatile string_value = "";
+        volatile size_t string_length = 0;
+
+        TRY
+        {
+            const wmem_strbuf_t *string_buffer = fvalue_get_strbuf(fi->value);
+            if (string_buffer != NULL)
+            {
+                const char *str = wmem_strbuf_get_str(string_buffer);
+                if (str != NULL)
+                {
+                    string_value = str;
+                    string_length = strlen(str);
+                }
+            }
+        }
+        CATCH_ALL
+        {
+            /* If getting string fails, use empty string */
+            string_value = "";
+            string_length = 0;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value && cache_entry->cached_value.string.str != NULL)
+        {
+            /* Compare length first for efficiency */
+            if (string_length == cache_entry->cached_value.string.len &&
+                memcmp(string_value, cache_entry->cached_value.string.str, string_length) == 0)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        /* Use fixed-length type if string is 1-16 bytes */
+        if (string_length >= 1 && string_length <= 16)
+        {
+            field_type = WBF_TYPE_STRING_1 + (uint8_t)(string_length - 1);
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            /* Write string data directly, no length field needed */
+            fwrite(string_value, 1, string_length, pdata->file);
+        }
+        else
+        {
+            /* Use variable-length type for longer strings or empty strings */
+            field_type = WBF_TYPE_STRING;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            wbf_write_string(pdata->file, string_value);
+        }
+
+        /* Update cache - use malloc + memcpy instead of strdup for efficiency */
+        if (cache_entry->cached_value.string.str != NULL)
+        {
+            g_free(cache_entry->cached_value.string.str);
+        }
+        if (string_length > 0)
+        {
+            cache_entry->cached_value.string.str = (char *)g_malloc(string_length + 1);
+            memcpy(cache_entry->cached_value.string.str, string_value, string_length);
+            cache_entry->cached_value.string.str[string_length] = '\0';
+            cache_entry->cached_value.string.len = string_length;
+        }
+        else
+        {
+            cache_entry->cached_value.string.str = NULL;
+            cache_entry->cached_value.string.len = 0;
+        }
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_IPv4:
+    {
+        /* Fixed size: 4 bytes */
+        const ipv4_addr_and_mask *ipv4_address = fvalue_get_ipv4(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (ipv4_address->addr == cache_entry->cached_value.ipv4.addr)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_IPv4;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&ipv4_address->addr, sizeof(uint32_t), 1, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.ipv4.addr = ipv4_address->addr;
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_IPv6:
+    {
+        /* Fixed size: 16 bytes */
+        const ipv6_addr_and_prefix *ipv6_address = fvalue_get_ipv6(fi->value);
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (memcmp(ipv6_address->addr.bytes, cache_entry->cached_value.ipv6.bytes, 16) == 0)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_IPv6;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(ipv6_address->addr.bytes, 1, 16, pdata->file);
+
+        /* Update cache */
+        memcpy(cache_entry->cached_value.ipv6.bytes, ipv6_address->addr.bytes, 16);
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_ETHER:
+    {
+        /* Fixed size: 6 bytes (MAC address) */
+        const uint8_t *volatile bytes_data = NULL;
+
+        TRY
+        {
+            bytes_data = fvalue_get_bytes_data(fi->value);
+        }
+        CATCH_ALL
+        {
+            /* If getting bytes fails, write zeros */
+            static const uint8_t zero_mac[6] = {0};
+            bytes_data = zero_mac;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (memcmp(bytes_data, cache_entry->cached_value.mac48.bytes, 6) == 0)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_MAC48;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(bytes_data, 1, 6, pdata->file);
+
+        /* Update cache */
+        memcpy(cache_entry->cached_value.mac48.bytes, bytes_data, 6);
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_BYTES:
+    case FT_UINT_BYTES:
+    {
+        /* Try to get bytes - may fail for generated/virtual fields */
+        const uint8_t *volatile bytes_data = NULL;
+        volatile uint32_t value_length = 0;
+
+        TRY
+        {
+            value_length = (uint32_t)fvalue_get_bytes_size(fi->value);
+            if (value_length > 0)
+            {
+                bytes_data = fvalue_get_bytes_data(fi->value);
+            }
+        }
+        CATCH_ALL
+        {
+            /* If getting bytes fails, write empty */
+            bytes_data = NULL;
+            value_length = 0;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (value_length == cache_entry->cached_value.bytes.len)
+            {
+                if (value_length == 0 || (bytes_data != NULL && cache_entry->cached_value.bytes.data != NULL &&
+                                          memcmp(bytes_data, cache_entry->cached_value.bytes.data, value_length) == 0))
+                {
+                    field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                    fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                    return;
+                }
+            }
+        }
+
+        /* Use fixed-length type if bytes are 1-16 bytes */
+        if (value_length >= 1 && value_length <= 16 && bytes_data != NULL)
+        {
+            field_type = WBF_TYPE_BYTES_1 + (uint8_t)(value_length - 1);
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            /* Write bytes directly, no length field needed */
+            fwrite(bytes_data, 1, value_length, pdata->file);
+        }
+        else
+        {
+            /* Use variable-length type for longer or empty byte arrays */
+            field_type = WBF_TYPE_BYTES;
+            fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+            wbf_write_bytes(pdata->file, bytes_data, value_length);
+        }
+
+        /* Update cache */
+        if (cache_entry->cached_value.bytes.data != NULL)
+        {
+            g_free(cache_entry->cached_value.bytes.data);
+        }
+        if (value_length > 0 && bytes_data != NULL)
+        {
+            cache_entry->cached_value.bytes.data = (uint8_t *)g_memdup2(bytes_data, value_length);
+            cache_entry->cached_value.bytes.len = value_length;
+        }
+        else
+        {
+            cache_entry->cached_value.bytes.data = NULL;
+            cache_entry->cached_value.bytes.len = 0;
+        }
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_OID:
+    case FT_REL_OID:
+    case FT_SYSTEM_ID:
+    case FT_VINES:
+    case FT_FCWWN:
+    {
+        /* Variable size */
+        const uint8_t *volatile oid_bytes = NULL;
+        volatile uint32_t value_length = 0;
+
+        TRY
+        {
+            value_length = (uint32_t)fvalue_get_bytes_size(fi->value);
+            if (value_length > 0)
+            {
+                oid_bytes = fvalue_get_bytes_data(fi->value);
+            }
+        }
+        CATCH_ALL
+        {
+            /* If getting OID fails, write empty */
+            oid_bytes = NULL;
+            value_length = 0;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (value_length == cache_entry->cached_value.bytes.len)
+            {
+                if (value_length == 0 || (oid_bytes != NULL && cache_entry->cached_value.bytes.data != NULL &&
+                                          memcmp(oid_bytes, cache_entry->cached_value.bytes.data, value_length) == 0))
+                {
+                    field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                    fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                    return;
+                }
+            }
+        }
+
+        field_type = WBF_TYPE_OID;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        wbf_write_bytes(pdata->file, oid_bytes, value_length);
+
+        /* Update cache */
+        if (cache_entry->cached_value.bytes.data != NULL)
+        {
+            g_free(cache_entry->cached_value.bytes.data);
+        }
+        if (value_length > 0 && oid_bytes != NULL)
+        {
+            cache_entry->cached_value.bytes.data = (uint8_t *)g_memdup2(oid_bytes, value_length);
+            cache_entry->cached_value.bytes.len = value_length;
+        }
+        else
+        {
+            cache_entry->cached_value.bytes.data = NULL;
+            cache_entry->cached_value.bytes.len = 0;
+        }
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_GUID:
+    {
+        /* Fixed size: 16 bytes */
+        const e_guid_t *volatile guid_value = NULL;
+
+        TRY
+        {
+            guid_value = fvalue_get_guid(fi->value);
+        }
+        CATCH_ALL
+        {
+            /* If getting GUID fails, write zeros */
+            static const e_guid_t zero_guid = {0};
+            guid_value = &zero_guid;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (guid_value->data1 == cache_entry->cached_value.guid.data1 &&
+                guid_value->data2 == cache_entry->cached_value.guid.data2 &&
+                guid_value->data3 == cache_entry->cached_value.guid.data3 &&
+                memcmp(guid_value->data4, cache_entry->cached_value.guid.data4, 8) == 0)
+            {
+                field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                return;
+            }
+        }
+
+        field_type = WBF_TYPE_GUID;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        fwrite(&guid_value->data1, sizeof(uint32_t), 1, pdata->file);
+        fwrite(&guid_value->data2, sizeof(uint16_t), 1, pdata->file);
+        fwrite(&guid_value->data3, sizeof(uint16_t), 1, pdata->file);
+        fwrite(guid_value->data4, 1, 8, pdata->file);
+
+        /* Update cache */
+        cache_entry->cached_value.guid.data1 = guid_value->data1;
+        cache_entry->cached_value.guid.data2 = guid_value->data2;
+        cache_entry->cached_value.guid.data3 = guid_value->data3;
+        memcpy(cache_entry->cached_value.guid.data4, guid_value->data4, 8);
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_PROTOCOL:
+    {
+        /* Variable size */
+        const uint8_t *volatile protocol_data = NULL;
+        volatile uint32_t value_length = 0;
+
+        TRY
+        {
+            tvbuff_t *protocol_buffer = fvalue_get_protocol(fi->value);
+            if (protocol_buffer != NULL)
+            {
+                value_length = tvb_captured_length(protocol_buffer);
+                protocol_data = tvb_get_ptr(protocol_buffer, 0, value_length);
+            }
+        }
+        CATCH_ALL
+        {
+            /* If getting bytes fails, write empty */
+            protocol_data = NULL;
+            value_length = 0;
+        }
+        ENDTRY;
+
+        /* Check if same as cached value */
+        if (!is_new_field && cache_entry->has_cached_value)
+        {
+            if (value_length == cache_entry->cached_value.bytes.len)
+            {
+                if (value_length == 0 || (protocol_data != NULL && cache_entry->cached_value.bytes.data != NULL &&
+                                          memcmp(protocol_data, cache_entry->cached_value.bytes.data, value_length) == 0))
+                {
+                    field_type = WBF_TYPE_SAME_AS_PREVIOUS;
+                    fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+                    return;
+                }
+            }
+        }
+
+        field_type = WBF_TYPE_PROTOCOL;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        wbf_write_bytes(pdata->file, protocol_data, value_length);
+
+        /* Update cache */
+        if (cache_entry->cached_value.bytes.data != NULL)
+        {
+            g_free(cache_entry->cached_value.bytes.data);
+        }
+        if (value_length > 0 && protocol_data != NULL)
+        {
+            cache_entry->cached_value.bytes.data = (uint8_t *)g_memdup2(protocol_data, value_length);
+            cache_entry->cached_value.bytes.len = value_length;
+        }
+        else
+        {
+            cache_entry->cached_value.bytes.data = NULL;
+            cache_entry->cached_value.bytes.len = 0;
+        }
+        cache_entry->last_wbf_type = field_type;
+        cache_entry->has_cached_value = true;
+        break;
+    }
+    case FT_NONE:
+    {
+        /* No value - always write NONE type (no caching needed) */
+        field_type = WBF_TYPE_NONE;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        break;
+    }
+    default:
+    {
+        /* Unsupported types - write as OTHER with empty data */
+        field_type = WBF_TYPE_OTHER;
+        fwrite(&field_type, sizeof(uint8_t), 1, pdata->file);
+        wbf_write_bytes(pdata->file, NULL, 0);
+        break;
+    }
+    } /* End of switch */
+}
+
+/* Write buffers (packet data from data sources) */
+static void
+wbf_write_data_sources(GSList *src_list, FILE *file)
+{
+    uint32_t buffer_count = 0;
+    GSList *current_source_item;
+    struct data_source *source;
+    tvbuff_t *buffer;
+    uint32_t buffer_length;
+    const uint8_t *buffer_data;
+
+    /* First count the number of buffers */
+    for (current_source_item = src_list; current_source_item != NULL; current_source_item = current_source_item->next)
+    {
+        buffer_count++;
+    }
+    wbf_write_varint(file, buffer_count);
+
+    /* Write each buffer */
+    for (current_source_item = src_list; current_source_item != NULL; current_source_item = current_source_item->next)
+    {
+        source = (struct data_source *)current_source_item->data;
+        buffer = get_data_source_tvb(source);
+
+        /* Write buffer length and data - using variable-length encoding */
+        buffer_length = (uint32_t)tvb_captured_length(buffer);
+        buffer_data = (buffer_length > 0) ? tvb_get_ptr(buffer, 0, buffer_length) : NULL;
+
+        /* Use wbf_write_bytes for variable-length encoding */
+        wbf_write_bytes(file, buffer_data, buffer_length);
+    }
+}
+
+/* Write packet_info (general packet information) including timestamp and columns */
+static void
+print_wbf_packet_info(epan_dissect_t *edt, FILE *file, bool use_color, bool include_buffers, bool include_columns, char **column_cache, uint32_t column_count)
+{
+    uint32_t frame_number, frame_length, captured_length, interface_id;
+    int64_t timestamp_secs;
+    int32_t timestamp_nsecs;
+    int i;
+    uint8_t flags;
+    const color_filter_t *color_filter;
+    bool has_color;
+    column_info *cinfo;
+
+    /* Frame number */
+    frame_number = edt->pi.num;
+    fwrite(&frame_number, sizeof(uint32_t), 1, file);
+
+    /* Frame length */
+    frame_length = edt->pi.fd->pkt_len;
+    wbf_write_varint(file, frame_length);
+
+    /* Captured length */
+    captured_length = edt->pi.fd->cap_len;
+    wbf_write_varint(file, captured_length);
+
+    /* Interface ID (link-layer interface index) */
+    interface_id = (uint32_t)edt->pi.link_number;
+    wbf_write_varint(file, interface_id);
+
+    /* Timestamp - write seconds and nanoseconds */
+    timestamp_secs = (int64_t)edt->pi.abs_ts.secs;
+    timestamp_nsecs = edt->pi.abs_ts.nsecs;
+    fwrite(&timestamp_secs, sizeof(int64_t), 1, file);
+    fwrite(&timestamp_nsecs, sizeof(int32_t), 1, file);
+
+    /* Check if packet has color filter applied (only if use_color is enabled) */
+    color_filter = use_color ? edt->pi.fd->color_filter : NULL;
+    has_color = (color_filter != NULL);
+
+    /* Write packet flags: visible (passed_dfilter), ignored, marked, ref_time, has_color */
+    flags = edt->pi.fd->passed_dfilter << 0 | /* Bit 0: visible (passed display filter) */
+            edt->pi.fd->ignored << 1 |        /* Bit 1: ignored */
+            edt->pi.fd->marked << 2 |         /* Bit 2: marked */
+            edt->pi.fd->ref_time << 3 |       /* Bit 3: reference time */
+            (has_color ? 1 : 0) << 4;         /* Bit 4: has color information */
+    fwrite(&flags, sizeof(uint8_t), 1, file);
+
+    /* Write color information if available and use_color is enabled */
+    if (has_color)
+    {
+        uint32_t foreground_color = color_t_to_rgb(&color_filter->fg_color);
+        uint32_t background_color = color_t_to_rgb(&color_filter->bg_color);
+        fwrite(&foreground_color, sizeof(uint32_t), 1, file);
+        fwrite(&background_color, sizeof(uint32_t), 1, file);
+    }
+
+    /* Write column data (values only, names were written in preamble) - only if include_columns is true */
+    if (include_columns)
+    {
+        cinfo = edt->pi.cinfo;
+        if (cinfo != NULL && cinfo->num_cols > 0)
+        {
+            /* Write each visible column with SAME_AS_PREVIOUS optimization */
+            uint32_t visible_column_index = 0;
+            for (i = 0; i < cinfo->num_cols; i++)
+            {
+                if (get_column_visible(i))
+                {
+                    const char *column_text = get_column_text(cinfo, i);
+
+                    /* Use helper function to write column with caching */
+                    char **cache_ptr = (column_cache != NULL && visible_column_index < column_count)
+                                           ? &column_cache[visible_column_index]
+                                           : NULL;
+                    wbf_write_column(file, column_text, cache_ptr);
+
+                    visible_column_index++;
+                }
+            }
+        }
+    }
+
+    /* Write buffers - only if include_buffers is true */
+    if (include_buffers)
+    {
+        wbf_write_data_sources(edt->pi.data_src, file);
+    }
+}
+
+/* Helper function to count direct children of a node that have field info
+ * Optionally filters children based on protocol filter
+ * If filter is NULL, all children are counted
+ * If filter is provided, only children matching the filter are counted */
+static uint32_t
+count_node_children(proto_node *node, wmem_map_t *filter, bool skip_ws_col)
+{
+    uint32_t count = 0;
+    proto_node *child;
+
+    /* Pre-compute filter NULL check outside loop for branch prediction */
+    const bool has_filter = (filter != NULL);
+
+    for (child = node->first_child; child != NULL; child = child->next)
+    {
+        field_info *child_fi = PNODE_FINFO(child);
+        if (child_fi == NULL)
+        {
+            /* No field info - skip */
+            continue;
+        }
+
+        const char *abbrev = child_fi->hfinfo->abbrev;
+
+        /* Skip "_ws.col" fields if requested (only needed at top level)
+         * Optimize by checking first char before full strcmp */
+        if (skip_ws_col && abbrev[0] == '_' && strcmp(abbrev, "_ws.col") == 0)
+        {
+            continue;
+        }
+
+        if (!has_filter)
+        {
+            /* No filter - count all children (fast path) */
+            count++;
+        }
+        else
+        {
+            /* Check if child matches the filter */
+            pf_flags filter_flags = PF_NONE;
+            if (check_protocolfilter(filter, abbrev, &filter_flags))
+            {
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+/* Helper structure for filtered top-level protocol writing */
+typedef struct
+{
+    write_wbf_data *wbf_data;
+    wmem_map_t *original_filter;
+} filtered_write_data;
+
+/* Callback function for writing top-level protocols with filter */
+static void
+proto_tree_write_node_wbf_with_filter(proto_node *node, void *data)
+{
+    filtered_write_data *filter_data = (filtered_write_data *)data;
+    write_wbf_data *wbf_data = filter_data->wbf_data;
+    field_info *fi = PNODE_FINFO(node);
+
+    if (fi == NULL)
+    {
+        /* No field info - skip */
+        return;
+    }
+
+    /* Skip "_ws.col" fields - they are transmitted separately as columns */
+    /* Always skip these internal fields, regardless of column inclusion
+     * Check first char before full strcmp for performance */
+    const char *abbrev = fi->hfinfo->abbrev;
+    if (abbrev[0] == '_' && strcmp(abbrev, "_ws.col") == 0)
+    {
+        return;
+    }
+
+    /* Check if protocol should be written based on filter */
+    if (wbf_data->filter == NULL)
+    {
+        /* No filter - write protocol */
+        proto_tree_write_node_wbf(node, wbf_data);
+    }
+    else
+    {
+        pf_flags filter_flags = PF_NONE;
+        if (check_protocolfilter(wbf_data->filter, fi->hfinfo->abbrev, &filter_flags))
+        {
+            /* Protocol matches filter */
+
+            /* If PF_INCLUDE_CHILDREN is set, temporarily disable filter for children */
+            if ((filter_flags & PF_INCLUDE_CHILDREN) == PF_INCLUDE_CHILDREN)
+            {
+                wbf_data->filter = NULL;
+            }
+
+            /* Write the protocol */
+            proto_tree_write_node_wbf(node, wbf_data);
+
+            /* Restore original filter for next protocol */
+            wbf_data->filter = filter_data->original_filter;
+        }
+    }
+}
+
+/* Recursive function to write protocol tree nodes */
+static void
+proto_tree_write_node_wbf(proto_node *node, void *data)
+{
+    field_info *fi = PNODE_FINFO(node);
+    write_wbf_data *wbf_data = (write_wbf_data *)data;
+    FILE *file = wbf_data->file;
+
+    /* Dissection with an invisible proto tree? */
+    ws_assert(fi);
+
+    /* Check if field was already written (dictionary lookup) */
+    uint32_t hfinfo_id = fi->hfinfo->id;
+    GHashTable *field_dict = wbf_data->field_dict;
+    wbf_field_cache_entry *cache_entry = (wbf_field_cache_entry *)g_hash_table_lookup(field_dict, GUINT_TO_POINTER(hfinfo_id));
+
+    uint32_t field_index;
+    bool is_new_field = (cache_entry == NULL);
+
+    if (is_new_field)
+    {
+        /* New field - assign next 0-based index (= current hash table size) */
+        field_index = g_hash_table_size(field_dict);
+        if (field_index >= 0xFFFFFFFF)
+        {
+            fprintf(stderr, "Error: Exceeded maximum number of unique fields (4,294,967,294)\n");
+            exit(1);
+        }
+
+        /* Create new cache entry */
+        cache_entry = g_new0(wbf_field_cache_entry, 1);
+        cache_entry->field_index = field_index;
+        cache_entry->last_representation = NULL;
+        cache_entry->has_cached_value = false;
+        cache_entry->last_wbf_type = WBF_TYPE_NONE;
+
+        /* Store in hash table */
+        g_hash_table_insert(field_dict, GUINT_TO_POINTER(hfinfo_id), cache_entry);
+
+        /* Write WBF_NEW_FIELD_MARKER to indicate new field definition follows */
+        wbf_write_varint(file, WBF_NEW_FIELD_MARKER);
+
+        /* Write 0-based field index */
+        wbf_write_varint(file, field_index);
+
+        /* Write Wireshark field type */
+        uint32_t wbf_field_type = (uint32_t)fi->hfinfo->type;
+        fwrite(&wbf_field_type, sizeof(uint32_t), 1, file);
+
+        /* Write field abbreviation / filter name */
+        wbf_write_string(file, fi->hfinfo->abbrev);
+
+        /* Write field display name */
+        wbf_write_string(file, fi->hfinfo->name);
+    }
+    else
+    {
+        /* Existing field - use cached index */
+        field_index = cache_entry->field_index;
+
+        /* Write 0-based field index directly */
+        wbf_write_varint(file, field_index);
+    }
+
+    /* Write buffer reference (index, position, length within specific buffer) - only if buffers are included */
+    if (wbf_data->include_buffers)
+    {
+        tvbuff_t *field_tvb = fi->ds_tvb;
+        uint32_t buffer_index = WBF_NO_BUFFER;
+        uint32_t buffer_position = WBF_INVALID_POSITION;
+        uint32_t buffer_length = 0;
+
+        if (field_tvb != NULL)
+        {
+            /* Try to find which buffer this field refers to */
+            struct data_source *found_data_source = get_field_data_source(wbf_data->src_list, fi, &buffer_index);
+            buffer_index += 1; /* 1 based indexing */
+            if (found_data_source != NULL)
+            {
+                /* Field has a valid buffer reference */
+                buffer_position = (uint32_t)fi->start;
+                buffer_length = (uint32_t)fi->length;
+            }
+        }
+
+        wbf_write_varint(file, buffer_index);
+        /* Only write position and length if buffer_index is valid (non-zero) */
+        if (buffer_index != WBF_NO_BUFFER)
+        {
+            wbf_write_varint(file, buffer_position);
+            wbf_write_varint(file, buffer_length);
+        }
+    }
+
+    /* Write field value (includes SAME_AS_PREVIOUS logic and caching) */
+    wbf_write_field_value(wbf_data, fi, cache_entry, is_new_field);
+
+    /* Count children using helper function (no filter at this level - already filtered at top) */
+    /* No need to skip "_ws.col" here - only needed at top level */
+    uint32_t child_count = count_node_children(node, NULL, false);
+
+    /* Encode flags with embedded child count:
+     * - Bit 0: Hidden flag
+     * - Bit 1: Generated flag
+     * - Bit 2: Same representation flag (WBF_FIELD_FLAG_SAME_REPRESENTATION)
+     * - Bits 3-7: Child count (0-30) or 31 (= escape, followed by VarInt)
+     * This saves 1 byte per field for most cases (child_count < 31) */
+    uint8_t flags = (uint8_t)(fi->flags & (FI_HIDDEN | FI_GENERATED));
+
+    /* Check if representation is the same as previous occurrence */
+    const char *representation = (fi->rep != NULL) ? fi->rep->representation : NULL;
+    bool same_representation = false;
+
+    if (!is_new_field && cache_entry->last_representation != NULL && representation != NULL)
+    {
+        same_representation = (strcmp(cache_entry->last_representation, representation) == 0);
+    }
+    else if (!is_new_field && cache_entry->last_representation == NULL && representation == NULL)
+    {
+        same_representation = true;
+    }
+
+    /* Set same representation flag if applicable */
+    if (same_representation)
+    {
+        flags |= WBF_FIELD_FLAG_SAME_REPRESENTATION;
+    }
+
+    /* Write flags with embedded child count */
+    if (child_count < WBF_FIELD_FLAG_CHILD_COUNT_ESCAPE)
+    {
+        /* Encode child count directly in flags (bits 3-7) */
+        flags |= (uint8_t)(child_count << WBF_FIELD_FLAG_CHILD_COUNT_SHIFT);
+        fwrite(&flags, sizeof(uint8_t), 1, file);
+        /* No separate child_count VarInt needed */
+    }
+    else
+    {
+        /* Child count >= 31: Set escape value in flags (bits 3-7) */
+        flags |= (uint8_t)(WBF_FIELD_FLAG_CHILD_COUNT_ESCAPE << WBF_FIELD_FLAG_CHILD_COUNT_SHIFT);
+        fwrite(&flags, sizeof(uint8_t), 1, file);
+        /* Child count VarInt will be written AFTER representation */
+    }
+
+    /* Write representation AFTER flags - only if NOT same as previous */
+    if (!same_representation)
+    {
+        /* Write the representation */
+        wbf_write_string(file, representation);
+
+        /* Update cache with new representation */
+        if (cache_entry->last_representation != NULL)
+        {
+            g_free(cache_entry->last_representation);
+        }
+        cache_entry->last_representation = (representation != NULL) ? g_strdup(representation) : NULL;
+    }
+    /* If same_representation is true, no representation is written (flag indicates to reuse cached) */
+
+    /* Write child_count VarInt AFTER representation - only if >= 31 */
+    if (child_count >= WBF_FIELD_FLAG_CHILD_COUNT_ESCAPE)
+    {
+        wbf_write_varint(file, child_count);
+    }
+
+    /* Recurse into children if any exist */
+    if (child_count > 0)
+    {
+        proto_tree_children_foreach(node, proto_tree_write_node_wbf, wbf_data);
+    }
+}
+
+static void
+wbf_write_column_headers(FILE *file, column_info *cinfo)
+{
+    int i;
+    uint32_t column_count = 0;
+
+    /* Count visible columns */
+    if (cinfo != NULL && cinfo->num_cols > 0)
+    {
+        for (i = 0; i < cinfo->num_cols; i++)
+        {
+            if (get_column_visible(i))
+            {
+                column_count++;
+            }
+        }
+    }
+
+    wbf_write_varint(file, column_count);
+
+    /* Write each visible column title (name) */
+    if (column_count > 0)
+    {
+        for (i = 0; i < cinfo->num_cols; i++)
+        {
+            if (get_column_visible(i))
+            {
+                wbf_write_string(file, cinfo->columns[i].col_title);
+            }
+        }
+    }
+}
+
+void write_wbf_preamble(FILE *file, const char *filename, column_info *cinfo, bool include_buffers, bool include_columns)
+{
+    /* Write magic cookie (36 bytes: "WBF\n" + SHA256) */
+    fwrite(WBF_MAGIC, WBF_MAGIC_SIZE, 1, file);
+
+    /* Write flags: endianness, include_buffers, include_columns */
+    uint8_t flags = 0;
+
+    /* Detect system endianness */
+    uint16_t endian_test = 0x0001;
+    bool is_little_endian = (*((uint8_t *)&endian_test) == 0x01);
+    if (is_little_endian)
+    {
+        flags |= WBF_FLAG_ENDIAN;
+    }
+
+    if (include_buffers)
+    {
+        flags |= WBF_FLAG_BUFFERS;
+    }
+    if (include_columns)
+    {
+        flags |= WBF_FLAG_COLUMNS;
+    }
+
+    fwrite(&flags, sizeof(uint8_t), 1, file);
+
+    /* Write version byte */
+    uint8_t version = WBF_VERSION;
+    fwrite(&version, sizeof(uint8_t), 1, file);
+
+    /* Write filename length and filename */
+    wbf_write_string(file, filename);
+
+    /* Write column headers - only if include_columns is true */
+    if (include_columns)
+    {
+        wbf_write_column_headers(file, cinfo);
+    }
+}
+
+void write_wbf_proto_tree(output_fields_t *fields, epan_dissect_t *edt, FILE *file, bool use_color, bool include_buffers, bool include_columns, GHashTable *field_dict, char **column_cache, uint32_t column_count)
+{
+    write_wbf_data data;
+
+    ws_assert(edt);
+    ws_assert(file);
+    ws_assert(field_dict);
+
+    /* Use shared field dictionary across all packets */
+    data.file = file;
+    data.src_list = edt->pi.data_src;
+    data.filter = fields ? fields->protocolfilter : NULL;
+    data.field_dict = field_dict;
+    data.column_cache = column_cache;
+    data.column_count = column_count;
+    data.include_buffers = include_buffers;
+    data.include_columns = include_columns;
+
+    /* Write general information (frame number, timestamp, columns, etc.) */
+    print_wbf_packet_info(edt, file, use_color, include_buffers, include_columns, data.column_cache, data.column_count);
+
+    /* Count and write top-level protocols that match the filter */
+    /* Skip "_ws.col" fields at top level only if columns are enabled */
+    uint32_t protocol_count = count_node_children(edt->tree, data.filter, include_columns);
+
+    /* Write protocol count */
+    wbf_write_varint(file, protocol_count);
+
+    /* Write top-level protocols, applying filter at this level only */
+    if (protocol_count > 0)
+    {
+        filtered_write_data filter_data;
+        filter_data.wbf_data = &data;
+        filter_data.original_filter = data.filter;
+
+        /* Iterate through all children, filter will be applied in callback */
+        proto_tree_children_foreach(edt->tree, proto_tree_write_node_wbf_with_filter, &filter_data);
+    }
+}
+
+void write_wbf_finale(FILE *file)
+{
+    /* Write end-of-packets marker (frame_number = 0) */
+    uint32_t end_marker = 0;
+    fwrite(&end_marker, sizeof(uint32_t), 1, file);
+}
+
 void
 write_psml_preamble(column_info *cinfo, FILE *fh)
 {
@@ -1708,7 +3432,7 @@ get_field_data_source(GSList *src_list, field_info *fi, uint32_t *idx)
 {
     GSList   *src_le;
     struct data_source *src;
-    uint32_t  src_idx = 0;
+    uint32_t src_idx = 0;
 
     for (src_le = src_list; src_le != NULL; src_le = src_le->next) {
         src = (struct data_source *)src_le->data;

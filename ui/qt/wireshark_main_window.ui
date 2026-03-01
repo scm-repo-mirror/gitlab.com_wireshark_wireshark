@@ -172,6 +172,7 @@
      <addaction name="actionFileExportAsPSML"/>
      <addaction name="actionFileExportAsPDML"/>
      <addaction name="actionFileExportAsJSON"/>
+     <addaction name="actionFileExportAsWBF"/>
     </widget>
     <widget class="QMenu" name="menuFileExportObjects">
      <property name="title">
@@ -1381,6 +1382,14 @@
   <action name="actionFileExportAsJSON">
    <property name="text">
     <string>As &amp;JSON…</string>
+   </property>
+  </action>
+  <action name="actionFileExportAsWBF">
+   <property name="text">
+    <string>As &amp;WBF…</string>
+   </property>
+   <property name="toolTip">
+    <string>Export packet dissections as Wireshark Binary Format</string>
    </property>
   </action>
   <action name="actionEditCopyDescription">

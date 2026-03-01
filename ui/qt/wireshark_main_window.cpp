@@ -2425,6 +2425,7 @@ void WiresharkMainWindow::setMenusForCaptureFile(bool force_disable)
     main_ui_->actionFileExportAsPlainText->setEnabled(enable);
     main_ui_->actionFileExportAsPSML->setEnabled(enable);
     main_ui_->actionFileExportAsJSON->setEnabled(enable);
+    main_ui_->actionFileExportAsWBF->setEnabled(enable);
 
     main_ui_->actionFileExportPDU->setEnabled(enable);
     main_ui_->actionFileStripHeaders->setEnabled(enable);
@@ -2455,6 +2456,7 @@ void WiresharkMainWindow::setMenusForCaptureInProgress(bool capture_in_progress)
     main_ui_->actionFileExportAsPlainText->setEnabled(capture_in_progress);
     main_ui_->actionFileExportAsPSML->setEnabled(capture_in_progress);
     main_ui_->actionFileExportAsJSON->setEnabled(capture_in_progress);
+    main_ui_->actionFileExportAsWBF->setEnabled(capture_in_progress);
 
     main_ui_->actionFileExportPDU->setEnabled(!capture_in_progress);
     main_ui_->actionFileStripHeaders->setEnabled(!capture_in_progress);

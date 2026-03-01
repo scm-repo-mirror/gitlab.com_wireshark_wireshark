@@ -26,6 +26,8 @@
 
 #ifdef _WIN32
 # include <winsock2.h>
+#include <io.h>    /* for _setmode, _fileno */
+#include <fcntl.h> /* for _O_BINARY */
 #endif
 
 #ifndef _WIN32
@@ -144,6 +146,8 @@
 #define LONGOPT_PRINT_TIMERS            LONGOPT_BASE_APPLICATION+9
 #define LONGOPT_GLOBAL_PROFILE          LONGOPT_BASE_APPLICATION+10
 #define LONGOPT_COMPRESS                LONGOPT_BASE_APPLICATION+11
+#define LONGOPT_WBF_NO_BUFFERS LONGOPT_BASE_APPLICATION + 12
+#define LONGOPT_WBF_NO_COLUMNS LONGOPT_BASE_APPLICATION + 13
 
 capture_file cfile;
 
@@ -161,15 +165,17 @@ static uint32_t selected_frame_number;
 /*
  * The way the packet decode is to be written.
  */
-typedef enum {
+typedef enum
+{
     WRITE_NONE,     /* dummy initial state */
     WRITE_TEXT,     /* summary or detail text */
     WRITE_XML,      /* PDML or PSML */
     WRITE_FIELDS,   /* User defined list of fields */
     WRITE_JSON,     /* JSON */
     WRITE_JSON_RAW, /* JSON only raw hex */
-    WRITE_EK        /* JSON bulk insert to Elasticsearch */
-        /* Add CSV and the like here */
+    WRITE_EK,       /* JSON bulk insert to Elasticsearch */
+    WRITE_WBF       /* Wireshark Binary Format */
+                    /* Add CSV and the like here */
 } output_action_e;
 
 static output_action_e output_action;
@@ -196,6 +202,12 @@ static output_fields_t* output_fields;
 
 static bool no_duplicate_keys;
 static proto_node_children_grouper_func node_children_grouper = proto_node_group_children_by_unique;
+
+static bool wbf_include_buffers = true;   /* true to include buffers in WBF output */
+static bool wbf_include_columns = true;   /* true to include column data in WBF output */
+static GHashTable *wbf_field_dict = NULL; /* Field dictionary for WBF output - maps hfinfo->id to 0-based index */
+static char **wbf_column_cache = NULL;    /* Column value cache for SAME_AS_PREVIOUS optimization */
+static uint32_t wbf_column_count = 0;     /* Number of columns in cache */
 
 static json_dumper jdumper;
 
@@ -548,12 +560,13 @@ print_usage(FILE *output)
     fprintf(output, "     time                  include frame timestamp preamble\n");
     fprintf(output, "     notime                do not include frame timestamp preamble (-x default)\n");
     fprintf(output, "     help                  display help for --hexdump and exit\n");
-    fprintf(output, "  -T pdml|ps|psml|json|jsonraw|ek|tabs|text|fields|?\n");
+    fprintf(output, "  -T pdml|ps|psml|json|jsonraw|ek|tabs|text|fields|wbf|?\n");
     fprintf(output, "                           format of text output (def: text)\n");
-    fprintf(output, "  -j <protocolfilter>      protocols layers filter if -T ek|pdml|json selected\n");
+    fprintf(output, "                           NOTE: wbf produces binary output, not text\n");
+    fprintf(output, "  -j <protocolfilter>      protocols layers filter if -T ek|pdml|json|wbf selected\n");
     fprintf(output, "                           (e.g. \"ip ip.flags text\", filter does not expand child\n");
     fprintf(output, "                           nodes, unless child is specified also in the filter)\n");
-    fprintf(output, "  -J <protocolfilter>      top level protocol filter if -T ek|pdml|json selected\n");
+    fprintf(output, "  -J <protocolfilter>      top level protocol filter if -T ek|pdml|json|wbf selected\n");
     fprintf(output, "                           (e.g. \"http tcp\", filter which expands all child nodes)\n");
     fprintf(output, "  -e <field>               field to print if -Tfields selected (e.g. tcp.port,\n");
     fprintf(output, "                           _ws.col.info)\n");
@@ -596,6 +609,10 @@ print_usage(FILE *output)
     fprintf(output, "  --temp-dir <directory>   write temporary files to this directory\n");
     fprintf(output, "                           (default: %s)\n", g_get_tmp_dir());
     fprintf(output, "  --compress <type>        compress the output file using the type compression format\n");
+    fprintf(output, "  --wbf-no-buffers         When using -T wbf, exclude packet buffers\n");
+    fprintf(output, "                           from the output (reduces file size and improves performance)\n");
+    fprintf(output, "  --wbf-no-columns         When using -T wbf, exclude column data from the output\n");
+    fprintf(output, "                           (reduces file size and improves performance)\n");
     fprintf(output, "\n");
 
     ws_log_print_usage(output);
@@ -1058,10 +1075,9 @@ main(int argc, char *argv[])
         {"help", ws_no_argument, NULL, 'h'},
         {"version", ws_no_argument, NULL, 'v'},
         LONGOPT_CAPTURE_COMMON
-        LONGOPT_DISSECT_COMMON
-        LONGOPT_READ_CAPTURE_COMMON
-        LONGOPT_WSLOG
-        {"print", ws_no_argument, NULL, 'P'},
+            LONGOPT_DISSECT_COMMON
+                LONGOPT_READ_CAPTURE_COMMON
+                    LONGOPT_WSLOG{"print", ws_no_argument, NULL, 'P'},
         {"export-objects", ws_required_argument, NULL, LONGOPT_EXPORT_OBJECTS},
         {"export-tls-session-keys", ws_required_argument, NULL, LONGOPT_EXPORT_TLS_SESSION_KEYS},
         {"color", ws_no_argument, NULL, LONGOPT_COLOR},
@@ -1073,8 +1089,9 @@ main(int argc, char *argv[])
         {"print-timers", ws_no_argument, NULL, LONGOPT_PRINT_TIMERS},
         {"global-profile", ws_no_argument, NULL, LONGOPT_GLOBAL_PROFILE},
         {"compress", ws_required_argument, NULL, LONGOPT_COMPRESS},
-        {0, 0, 0, 0}
-    };
+        {"wbf-no-buffers", ws_no_argument, NULL, LONGOPT_WBF_NO_BUFFERS},
+        {"wbf-no-columns", ws_no_argument, NULL, LONGOPT_WBF_NO_COLUMNS},
+        {0, 0, 0, 0}};
     bool                 arg_error = false;
     bool                 has_extcap_options = false;
     volatile bool        is_capturing = true;
@@ -1759,36 +1776,47 @@ main(int argc, char *argv[])
                     print_details = true;   /* Need details */
                     print_summary = false;  /* Don't allow summary */
                 }
+                else if (strcmp(ws_optarg, "wbf") == 0)
+                {
+                    output_action = WRITE_WBF;
+                    print_details = true; /* Need details */
+                    print_summary = true; /* Need summary for columns */
+                }
                 else {
                     cmdarg_err("Invalid -T parameter \"%s\"; it must be one of:", ws_optarg);                   /* x */
                     cmdarg_err_cont("\t\"fields\"  The values of fields specified with the -e option, in a form\n"
-                            "\t          specified by the -E option.\n"
-                            "\t\"pdml\"    Packet Details Markup Language, an XML-based format for the\n"
-                            "\t          details of a decoded packet. This information is equivalent to\n"
-                            "\t          the packet details printed with the -V flag.\n"
-                            "\t\"ps\"      PostScript for a human-readable one-line summary of each of\n"
-                            "\t          the packets, or a multi-line view of the details of each of\n"
-                            "\t          the packets, depending on whether the -V flag was specified.\n"
-                            "\t\"psml\"    Packet Summary Markup Language, an XML-based format for the\n"
-                            "\t          summary information of a decoded packet. This information is\n"
-                            "\t          equivalent to the information shown in the one-line summary\n"
-                            "\t          printed by default.\n"
-                            "\t\"json\"    Packet Summary, an JSON-based format for the details\n"
-                            "\t          summary information of a decoded packet. This information is \n"
-                            "\t          equivalent to the packet details printed with the -V flag.\n"
-                            "\t\"jsonraw\" Packet Details, a JSON-based format for machine parsing\n"
-                            "\t          including only raw hex decoded fields (same as -T json -x but\n"
-                            "\t          without text decoding, only raw fields included). \n"
-                            "\t\"ek\"      Packet Details, an EK JSON-based format for the bulk insert \n"
-                            "\t          into elastic search cluster. This information is \n"
-                            "\t          equivalent to the packet details printed with the -V flag.\n"
-                            "\t\"text\"    Text of a human-readable one-line summary of each of the\n"
-                            "\t          packets, or a multi-line view of the details of each of the\n"
-                            "\t          packets, depending on whether the -V flag was specified.\n"
-                            "\t          This is the default.\n"
-                            "\t\"tabs\"    Similar to the text report except that each column of the\n"
-                            "\t          human-readable one-line summary is delimited with an ASCII\n"
-                            "\t          horizontal tab character.");
+                                    "\t          specified by the -E option.\n"
+                                    "\t\"pdml\"    Packet Details Markup Language, an XML-based format for the\n"
+                                    "\t          details of a decoded packet. This information is equivalent to\n"
+                                    "\t          the packet details printed with the -V flag.\n"
+                                    "\t\"ps\"      PostScript for a human-readable one-line summary of each of\n"
+                                    "\t          the packets, or a multi-line view of the details of each of\n"
+                                    "\t          the packets, depending on whether the -V flag was specified.\n"
+                                    "\t\"psml\"    Packet Summary Markup Language, an XML-based format for the\n"
+                                    "\t          summary information of a decoded packet. This information is\n"
+                                    "\t          equivalent to the information shown in the one-line summary\n"
+                                    "\t          printed by default.\n"
+                                    "\t\"json\"    Packet Summary, an JSON-based format for the details\n"
+                                    "\t          summary information of a decoded packet. This information is \n"
+                                    "\t          equivalent to the packet details printed with the -V flag.\n"
+                                    "\t\"jsonraw\" Packet Details, a JSON-based format for machine parsing\n"
+                                    "\t          including only raw hex decoded fields (same as -T json -x but\n"
+                                    "\t          without text decoding, only raw fields included). \n"
+                                    "\t\"ek\"      Packet Details, an EK JSON-based format for the bulk insert \n"
+                                    "\t          into elastic search cluster. This information is \n"
+                                    "\t          equivalent to the packet details printed with the -V flag.\n"
+                                    "\t\"text\"    Text of a human-readable one-line summary of each of the\n"
+                                    "\t          packets, or a multi-line view of the details of each of the\n"
+                                    "\t          packets, depending on whether the -V flag was specified.\n"
+                                    "\t          This is the default.\n"
+                                    "\t\"tabs\"    Similar to the text report except that each column of the\n"
+                                    "\t          human-readable one-line summary is delimited with an ASCII\n"
+                                    "\t          horizontal tab character.\n"
+                                    "\t\"wbf\"     Wireshark Binary Format, a binary format for the details\n"
+                                    "\t          of decoded packets. This format is designed for efficient\n"
+                                    "\t          machine processing and data exchange.\n"
+                                    "\t          WARNING: This produces binary output, not text. Redirect\n"
+                                    "\t          to a file or pipe to avoid corrupting the terminal.");
                     exit_status = WS_EXIT_INVALID_OPTION;
                     goto clean_exit;
                 }
@@ -1960,6 +1988,12 @@ main(int argc, char *argv[])
                     list_output_compression_types();
                     goto clean_exit;
                 }
+                break;
+            case LONGOPT_WBF_NO_BUFFERS:
+                wbf_include_buffers = false;
+                break;
+            case LONGOPT_WBF_NO_COLUMNS:
+                wbf_include_columns = false;
                 break;
             case '?':        /* Bad flag - print usage message */
             default:
@@ -4611,6 +4645,43 @@ write_preamble(capture_file *cf)
                 write_psml_preamble(&cf->cinfo, stdout);
             return !ferror(stdout);
 
+        case WRITE_WBF:
+#ifdef _WIN32
+            /* Set stdout to binary mode to prevent line-ending conversion (0x0A -> 0x0D 0x0A) */
+            _setmode(_fileno(stdout), _O_BINARY);
+#endif
+            /* Set large output buffer for better I/O performance (1 MB) */
+            setvbuf(stdout, NULL, _IOFBF, 1048576);
+
+            /* Initialize field dictionary for WBF output (maps hfinfo->id to cache entry) */
+            if (wbf_field_dict == NULL)
+            {
+                wbf_field_dict = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, wbf_field_cache_entry_free);
+            }
+
+            /* Initialize column cache for SAME_AS_PREVIOUS optimization */
+            if (wbf_include_columns && wbf_column_cache == NULL)
+            {
+                /* Count visible columns */
+                wbf_column_count = 0;
+                for (int i = 0; i < cf->cinfo.num_cols; i++)
+                {
+                    if (get_column_visible(i))
+                    {
+                        wbf_column_count++;
+                    }
+                }
+
+                /* Allocate cache array */
+                if (wbf_column_count > 0)
+                {
+                    wbf_column_cache = g_malloc0(wbf_column_count * sizeof(char *));
+                }
+            }
+
+            write_wbf_preamble(stdout, cf->filename, &cf->cinfo, wbf_include_buffers, wbf_include_columns);
+            return !ferror(stderr);
+
         case WRITE_FIELDS:
             write_fields_preamble(output_fields, stdout);
             return !ferror(stdout);
@@ -4958,6 +5029,18 @@ print_packet(capture_file *cf, epan_dissect_t *edt)
             }
             break;
 
+        case WRITE_WBF:
+            if (print_details)
+            {
+                if (wbf_field_dict == NULL)
+                {
+                    wbf_field_dict = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, wbf_field_cache_entry_free);
+                }
+                write_wbf_proto_tree(output_fields, edt, stdout, dissect_color, wbf_include_buffers, wbf_include_columns, wbf_field_dict, wbf_column_cache, wbf_column_count);
+                return !ferror(stderr);
+            }
+            break;
+
         case WRITE_FIELDS:
             if (print_summary) {
                 /*No non-verbose "fields" format */
@@ -5026,6 +5109,30 @@ write_finale(void)
             else
                 write_psml_finale(stdout);
             return !ferror(stdout);
+
+        case WRITE_WBF:
+            write_wbf_finale(stdout);
+            /* Clean up field dictionary */
+            if (wbf_field_dict != NULL)
+            {
+                g_hash_table_destroy(wbf_field_dict);
+                wbf_field_dict = NULL;
+            }
+            /* Clean up column cache */
+            if (wbf_column_cache != NULL)
+            {
+                for (uint32_t i = 0; i < wbf_column_count; i++)
+                {
+                    if (wbf_column_cache[i] != NULL)
+                    {
+                        g_free(wbf_column_cache[i]);
+                    }
+                }
+                g_free(wbf_column_cache);
+                wbf_column_cache = NULL;
+                wbf_column_count = 0;
+            }
+            return !ferror(stderr);
 
         case WRITE_FIELDS:
             write_fields_finale(output_fields, stdout);

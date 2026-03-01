@@ -26,14 +26,15 @@
 #include "main_application.h"
 
 static const QStringList export_extensions = QStringList()
-    << ""
-    << "txt"
-    << ""
-    << "csv"
-    << "psml"
-    << "pdml"
-    << "c"
-    << "json";
+                                             << ""
+                                             << "txt"
+                                             << ""
+                                             << "csv"
+                                             << "psml"
+                                             << "pdml"
+                                             << "c"
+                                             << "json"
+                                             << "wbf";
 
 ExportDissectionDialog::ExportDissectionDialog(QWidget *parent, capture_file *cap_file, export_type_e export_type, QString selRange):
     WiresharkFileDialog(parent),
@@ -59,18 +60,20 @@ ExportDissectionDialog::ExportDissectionDialog(QWidget *parent, capture_file *ca
 
     // export_type_map_keys() sorts alphabetically. We don't want that.
     name_filters
-            << tr("Plain text (*.txt)")
-            << tr("Comma Separated Values - summary (*.csv)")
-            << tr("PSML - summary (*.psml, *.xml)")
-            << tr("PDML - details (*.pdml, *.xml)")
-            << tr("JSON (*.json)")
-            << tr("C Arrays - bytes (*.c, *.h)");
+        << tr("Plain text (*.txt)")
+        << tr("Comma Separated Values - summary (*.csv)")
+        << tr("PSML - summary (*.psml, *.xml)")
+        << tr("PDML - details (*.pdml, *.xml)")
+        << tr("JSON (*.json)")
+        << tr("C Arrays - bytes (*.c, *.h)")
+        << tr("WBF - Wireshark Binary Format (*.wbf)");
     export_type_map_[name_filters[0]] = export_type_text;
     export_type_map_[name_filters[1]] = export_type_csv;
     export_type_map_[name_filters[2]] = export_type_psml;
     export_type_map_[name_filters[3]] = export_type_pdml;
     export_type_map_[name_filters[4]] = export_type_json;
     export_type_map_[name_filters[5]] = export_type_carrays;
+    export_type_map_[name_filters[6]] = export_type_wbf;
     setNameFilters(name_filters);
     selectNameFilter(export_type_map_.key(export_type));
     exportTypeChanged(export_type_map_.key(export_type));
@@ -84,6 +87,12 @@ ExportDissectionDialog::ExportDissectionDialog(QWidget *parent, capture_file *ca
     packet_range_init(&print_args_.range, cap_file_);
     /* Default to displayed packets */
     print_args_.range.process_filtered = true;
+
+    /* Initialize WBF-specific options with defaults */
+    print_args_.wbf_include_buffers = true;
+    print_args_.wbf_include_columns = true;
+    print_args_.wbf_include_colors = false;
+    print_args_.wbf_field_dict = NULL;
 
     packet_range_group_box_.initRange(&print_args_.range, selRange);
 
@@ -176,6 +185,9 @@ void ExportDissectionDialog::dialogAccepted(const QStringList &selected)
             break;
         case export_type_json:      /* JSON */
             status = cf_write_json_packets(cap_file_, &print_args_);
+            break;
+        case export_type_wbf: /* WBF - Wireshark Binary Format */
+            status = cf_write_wbf_packets(cap_file_, &print_args_);
             break;
         default:
             return;

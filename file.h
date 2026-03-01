@@ -459,6 +459,14 @@ typedef struct {
 
     /* JSON related option */
     bool no_duplicate_keys;
+
+    /* WBF (Wireshark Binary Format) related options */
+    bool wbf_include_buffers;   /* true to include raw packet data buffers in WBF output */
+    bool wbf_include_columns;   /* true to include column data in WBF output */
+    bool wbf_include_colors;    /* true to include color data in WBF output */
+    GHashTable *wbf_field_dict; /* Field dictionary for WBF output - maps hfinfo->id to 0-based field index */
+    char **wbf_column_cache;    /* Column value cache for SAME_AS_PREVIOUS optimization */
+    uint32_t wbf_column_count;  /* Number of columns in cache */
 } print_args_t;
 
 /**
@@ -489,6 +497,15 @@ cf_print_status_t cf_write_pdml_packets(capture_file *cf, print_args_t *print_ar
  * @return one of cf_print_status_t
  */
 cf_print_status_t cf_write_psml_packets(capture_file *cf, print_args_t *print_args);
+
+/**
+ * Print (export) the capture file into WBF (Wireshark Binary Format).
+ *
+ * @param cf the capture file
+ * @param print_args the arguments what and how to export
+ * @return one of cf_print_status_t
+ */
+cf_print_status_t cf_write_wbf_packets(capture_file *cf, print_args_t *print_args);
 
 /**
  * Print (export) the capture file into CSV format.

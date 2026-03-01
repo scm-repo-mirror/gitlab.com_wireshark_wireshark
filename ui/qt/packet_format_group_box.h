@@ -108,4 +108,24 @@ private:
     Ui::PacketFormatJSONGroupBox *pf_ui_;
 };
 
+namespace Ui
+{
+    class PacketFormatWBFGroupBox;
+}
+
+class PacketFormatWBFGroupBox : public PacketFormatGroupBox
+{
+    Q_OBJECT
+
+public:
+    explicit PacketFormatWBFGroupBox(QWidget *parent = 0);
+    ~PacketFormatWBFGroupBox();
+
+    bool isValid() const override;
+    void updatePrintArgs(print_args_t &print_args) override;
+
+private:
+    Ui::PacketFormatWBFGroupBox *pf_ui_;
+};
+
 #endif // PACKET_FORMAT_GROUP_BOX_H

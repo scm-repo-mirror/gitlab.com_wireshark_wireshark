@@ -16353,7 +16353,7 @@ void proto_reg_handoff_qsig(void) {
     oid = wmem_strdup_printf(NULL, "1.3.12.9.%d", qsig_op_tab[i].opcode);
     dissector_add_string("q932.ros.global.arg", oid, qsig_arg_handle);
     dissector_add_string("q932.ros.global.res", oid, qsig_res_handle);
-    wmem_free(NULL, oid);
+    ws_free(oid);
   }
   for (i=0; i<(int)array_length(qsig_err_tab); i++) {
     dissector_add_uint("q932.ros.local.err", qsig_err_tab[i].errcode, qsig_err_handle);

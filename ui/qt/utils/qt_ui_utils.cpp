@@ -113,7 +113,7 @@ const QString address_to_qstring(const _address *address, bool enclose)
         if (enclose && address->type == AT_IPv6) address_qstr += "[";
         char *address_gchar_p = address_to_str(NULL, address);
         address_qstr += address_gchar_p;
-        wmem_free(NULL, address_gchar_p);
+        ws_free(address_gchar_p);
         if (enclose && address->type == AT_IPv6) address_qstr += "]";
     }
     return address_qstr;
@@ -125,7 +125,7 @@ const QString address_to_display_qstring(const _address *address)
     if (address) {
         char *address_gchar_p = address_to_display(NULL, address);
         address_qstr = address_gchar_p;
-        wmem_free(NULL, address_gchar_p);
+        ws_free(address_gchar_p);
     }
     return address_qstr;
 }
@@ -135,7 +135,7 @@ const QString val_to_qstring(const uint32_t val, const value_string *vs, const c
     QString val_qstr;
     char* gchar_p = val_to_str(NULL, val, vs, fmt);
     val_qstr = gchar_p;
-    wmem_free(NULL, gchar_p);
+    ws_free(gchar_p);
 
     return val_qstr;
 }
@@ -145,7 +145,7 @@ const QString val_ext_to_qstring(const uint32_t val, value_string_ext *vse, cons
     QString val_qstr;
     char* gchar_p = val_to_str_ext(NULL, val, vse, fmt);
     val_qstr = gchar_p;
-    wmem_free(NULL, gchar_p);
+    ws_free(gchar_p);
 
     return val_qstr;
 }

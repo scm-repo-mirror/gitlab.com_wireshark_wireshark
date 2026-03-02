@@ -745,7 +745,7 @@ packet(void *tapdata _U_, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
                 {
                     tmp_str = val_to_str(NULL, tvb_get_uint8(sctp_info->tvb[0],0), chunk_vals,"Reserved (%d)");
                     (void) g_strlcpy(error->chunk_info, tmp_str, 200);
-                    wmem_free(NULL, tmp_str);
+                    ws_free(tmp_str);
                 }
                 else
                 {
@@ -753,7 +753,7 @@ packet(void *tapdata _U_, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
                     {
                         tmp_str = val_to_str(NULL, tvb_get_uint8(sctp_info->tvb[chunk_number],0), chunk_vals,"Reserved (%d)");
                         (void) g_strlcat(error->chunk_info, tmp_str, 200);
-                        wmem_free(NULL, tmp_str);
+                        ws_free(tmp_str);
                     }
                 }
                 error->info_text = "INFOS";

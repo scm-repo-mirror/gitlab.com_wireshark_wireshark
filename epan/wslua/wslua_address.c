@@ -195,7 +195,7 @@ WSLUA_METAMETHOD Address__tostring(lua_State* L) {
 
     lua_pushstring(L, str);
 
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* The string representing the address. */
 }

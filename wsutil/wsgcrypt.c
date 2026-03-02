@@ -425,7 +425,7 @@ hpke_set_nonce(gcry_cipher_hd_t cipher, uint64_t seq, uint8_t *base_nonce, size_
         nonce[i] ^= base_nonce[i];
     }
     err = gcry_cipher_setiv(cipher, nonce, nonce_len);
-    wmem_free(NULL, nonce);
+    ws_free(nonce);
     return err;
 }
 

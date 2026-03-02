@@ -44,7 +44,7 @@ static int tap_packet_cb_error_handler(lua_State* L) {
         last_error = g_strdup(error);
         repeated = 0;
         next = 2;
-        wmem_free(NULL, where);
+        ws_free(where);
         return 0;
     }
 
@@ -63,7 +63,7 @@ static int tap_packet_cb_error_handler(lua_State* L) {
         report_failure("%s:\n %s",where,error);
     }
 
-    wmem_free(NULL, where);
+    ws_free(where);
     return 0;
 }
 

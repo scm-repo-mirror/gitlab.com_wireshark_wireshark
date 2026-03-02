@@ -313,7 +313,7 @@ void rtp_write_header(rtpstream_info_t *strinfo, FILE *file)
     fprintf(file, "#!rtpplay%s %s/%u\n", RTPFILE_VERSION,
             addr_str,
             strinfo->id.dst_port);
-    wmem_free(NULL, addr_str);
+    ws_free(addr_str);
 
     start_sec = g_htonl(strinfo->start_fd->abs_ts.secs);
     start_usec = g_htonl(strinfo->start_fd->abs_ts.nsecs / 1000);
@@ -500,9 +500,9 @@ void rtpstream_info_calculate(const rtpstream_info_t *strinfo, rtpstream_info_ca
 /* free rtpstream_info_calc_t structure (internal items) */
 void rtpstream_info_calc_free(rtpstream_info_calc_t *calc)
 {
-        wmem_free(NULL, calc->src_addr_str);
-        wmem_free(NULL, calc->dst_addr_str);
-        wmem_free(NULL, calc->all_payload_type_names);
+        ws_free(calc->src_addr_str);
+        ws_free(calc->dst_addr_str);
+        ws_free(calc->all_payload_type_names);
 }
 
 /****************************************************************************/

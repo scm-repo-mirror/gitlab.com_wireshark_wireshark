@@ -1179,8 +1179,8 @@ nfs_name_snoop_value_destroy(void *value)
 
 	g_free((void *)nns->name);
 	g_free((void *)nns->full_name);
-	wmem_free(NULL, nns->parent);
-	wmem_free(NULL, nns->fh);
+	ws_free(nns->parent);
+	ws_free(nns->fh);
 	g_free(nns);
 }
 

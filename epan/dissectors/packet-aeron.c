@@ -238,7 +238,7 @@ static aeron_frame_info_t * aeron_frame_info_find(uint32_t frame, uint32_t ofs)
 {
     wmem_tree_key_t * key = aeron_frame_info_key_build(NULL, frame, ofs);
     aeron_frame_info_t* aeron_frame = (aeron_frame_info_lookup(key));
-    wmem_free(NULL, key);
+    ws_free(key);
     return aeron_frame;
 }
 

@@ -742,8 +742,8 @@ tacplus_print_key_entry( void *data, void *user_data )
 	} else {
 		ws_debug_printf("%s:%s\n", s_str, c_str );
 	}
-	wmem_free(NULL, s_str);
-	wmem_free(NULL, c_str);
+	ws_free(s_str);
+	ws_free(c_str);
 }
 #endif
 static int

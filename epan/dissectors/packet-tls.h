@@ -42,7 +42,7 @@ tls_get_cipher_info(packet_info *pinfo, uint16_t cipher_suite, int *cipher_algo,
 
 /**
  * Computes the TLS 1.3 "TLS-Exporter(label, context_value, key_length)" value.
- * On success, the secret is in "out" (free with "wmem_free(NULL, out)").
+ * On success, the secret is in "out" (free with "ws_free(out)").
  */
 bool
 tls13_exporter(packet_info *pinfo, bool is_early,

@@ -3062,7 +3062,7 @@ proto_can_match_selected(const field_info *finfo, struct epan_dissect *edt);
 /** Construct a "match selected" display filter string.
  @param finfo field_info
  @param edt epan dissecting
- @return the wmem NULL alloced display filter string.  Needs to be freed with wmem_free(NULL, ...) */
+ @return the wmem NULL alloced display filter string.  Needs to be freed with ws_free(...) */
 WS_DLL_PUBLIC char*
 proto_construct_match_selected_string(const field_info *finfo, struct epan_dissect *edt);
 

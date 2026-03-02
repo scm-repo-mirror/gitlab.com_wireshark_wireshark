@@ -1187,7 +1187,7 @@ void ws_log_buffer_full(const char *domain, enum ws_log_level level,
         ws_log_write_always_full(domain, level, file, line, func,
                                 "%s: %s (%zu bytes)",
                                 msg, bufstr, size);
-    wmem_free(NULL, bufstr);
+    ws_free(bufstr);
 }
 
 

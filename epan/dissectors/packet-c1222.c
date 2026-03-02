@@ -2056,7 +2056,7 @@ proto_reg_handoff_c1222(void)
       ((c1222_baseoid_len = oid_string2encoded(NULL, c1222_baseoid_str, &temp)) != 0)) {
     c1222_baseoid = (uint8_t *)wmem_realloc(wmem_epan_scope(), c1222_baseoid, c1222_baseoid_len);
     memcpy(c1222_baseoid, temp, c1222_baseoid_len);
-    wmem_free(NULL, temp);
+    ws_free(temp);
   } else if (c1222_baseoid) {
       wmem_free(wmem_epan_scope(), c1222_baseoid);
       c1222_baseoid = NULL;

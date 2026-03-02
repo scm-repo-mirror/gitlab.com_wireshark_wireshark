@@ -4707,7 +4707,7 @@ prefs_read_module(const char *module, const char* app_env_var_prefix)
     /* Construct the pathname of the user's preferences file for the module. */
     char *pf_name = wmem_strdup_printf(NULL, "%s.cfg", module);
     pf_path = get_persconffile_path(pf_name, true, app_env_var_prefix);
-    wmem_free(NULL, pf_name);
+    ws_free(pf_name);
 
     /* Read the user's module preferences file, if it exists and is not a dir. */
     if (!test_for_regular_file(pf_path) || ((pf = ws_fopen(pf_path, "r")) == NULL)) {
@@ -6726,7 +6726,7 @@ prefs_pref_to_str(pref_t *pref, pref_source_t source)
             /* Convert wmem to g_alloc memory */
             tmp_value = range_convert_range(NULL, *(range_t **) valp);
             ret_value = g_strdup(tmp_value);
-            wmem_free(NULL, tmp_value);
+            ws_free(tmp_value);
             return ret_value;
 
         case PREF_COLOR:

@@ -1581,12 +1581,12 @@ static void read_IOR_strings_from_file(const char *name, int max_iorlen) {
       tvb_free(tvb);
     }
 
-    wmem_free(NULL, out);
+    ws_free(out);
   }
 
   fclose(fp);                   /* be nice */
 
-  wmem_free(NULL, buf);
+  ws_free(buf);
 }
 
 

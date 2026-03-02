@@ -2324,7 +2324,7 @@ ssh_set_mac_length(struct ssh_peer_data *peer_data)
         peer_data->mac_length = 0;
     }
 
-    wmem_free(NULL, mac_name);
+    ws_free(mac_name);
 }
 
 static void ssh_set_kex_specific_dissector(struct ssh_flow_data *global_data)
@@ -3421,7 +3421,7 @@ static void ssh_derive_symmetric_key(ssh_bignum *secret, const uint8_t *exchange
             gcry_md_close(hd);
         }
     }
-    wmem_free(NULL, secret_with_length);
+    ws_free(secret_with_length);
 
     result_key->length = we_need;
 }

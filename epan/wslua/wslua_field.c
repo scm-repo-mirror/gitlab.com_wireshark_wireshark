@@ -155,7 +155,7 @@ WSLUA_METAMETHOD FieldInfo__call(lua_State* L) {
                 if (repr)
                 {
                     lua_pushstring(L, repr);
-                    wmem_free(NULL, repr);
+                    ws_free(repr);
                 }
                 else
                 {
@@ -191,7 +191,7 @@ WSLUA_METAMETHOD FieldInfo__call(lua_State* L) {
                 if (tvb != NULL) {
                     raw = (uint8_t *)tvb_memdup(NULL, tvb, 0, tvb_captured_length(tvb));
                     g_byte_array_append(ba, raw, tvb_captured_length(tvb));
-                    wmem_free(NULL, raw);
+                    ws_free(raw);
                 }
 
                 pushByteArray(L,ba);
@@ -222,7 +222,7 @@ WSLUA_METAMETHOD FieldInfo__tostring(lua_State* L) {
     if (repr) {
         lua_pushstring(L,repr);
         /* fvalue_to_string_repr() wmem_alloc's the string's buffer */
-        wmem_free(NULL, repr);
+        ws_free(repr);
     }
     else {
         lua_pushstring(L,"(unknown)");

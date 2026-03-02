@@ -1686,7 +1686,7 @@ static void dtd_pi_cb(void* ctx _U_, const xmlChar* target, const xmlChar* data)
             //TODO: Error checking for required attributes?
         }
         xmlFreeDoc(fake_doc);
-        wmem_free(NULL, fake_element);
+        ws_free(fake_element);
     }
 }
 
@@ -1948,7 +1948,7 @@ static void init_xml_names(void)
                     if (dtd_data->error->len) {
                         report_failure("Dtd Parser in file %s: %s", full_file, dtd_data->error->str);
                         destroy_dtd_data(dtd_data);
-                        wmem_free(NULL, full_file);
+                        ws_free(full_file);
                         continue;
                     }
 
@@ -1956,11 +1956,11 @@ static void init_xml_names(void)
 
                     if (errors->len) {
                         report_failure("Dtd Registration in file: %s: %s", full_file, errors->str);
-                        wmem_free(NULL, full_file);
+                        ws_free(full_file);
                         continue;
                     }
 
-                    wmem_free(NULL, full_file);
+                    ws_free(full_file);
                 }
             }
             g_string_free(errors, true);

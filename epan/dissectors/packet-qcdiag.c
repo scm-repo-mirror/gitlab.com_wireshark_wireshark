@@ -2042,7 +2042,7 @@ qcdictionary_load(wmem_array_t* hf_array _U_, GPtrArray* ett_array _U_)
     /* load the dictionary */
     char* dir = wmem_strdup_printf(NULL, "%s" G_DIR_SEPARATOR_S "qualcomm", get_datafile_dir(epan_get_environment_prefix()));
     bool success = dictionary_process_file(dir, "./dictionary.xml", &all_logcodes);
-    wmem_free(NULL, dir);
+    ws_free(dir);
 
     if (success && dump_dict)
         qualcomm_dict_print(stdout, all_logcodes);

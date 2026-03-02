@@ -338,7 +338,7 @@ camelstat_init(struct register_srt* srt _U_, GArray* srt_array)
   {
     tmp_str = val_to_str(NULL,i,camelSRTtype_naming,"Unknown (%d)");
     init_srt_table_row(camel_srt_table, i, tmp_str);
-    wmem_free(NULL, tmp_str);
+    ws_free(tmp_str);
   }
 }
 

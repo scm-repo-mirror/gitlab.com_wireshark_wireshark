@@ -1122,7 +1122,7 @@ proto_reg_handoff_igmp(void)
 	/* IGMP v0 */
 	range_convert_str(NULL, &igmpv0_range, "0-15", 15);
 	dissector_add_uint_range("igmp.type", igmpv0_range, igmpv0_handle);
-	wmem_free(NULL, igmpv0_range);
+	ws_free(igmpv0_range);
 
 	/* IGMP v1 */
 	dissector_add_uint("igmp.type", IGMP_V1_HOST_MEMBERSHIP_REPORT, igmpv1_handle);

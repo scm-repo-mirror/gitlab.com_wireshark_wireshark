@@ -40,7 +40,7 @@ wmem_call_callbacks(wmem_allocator_t *allocator, wmem_cb_event_t event)
          * by the final destruction of the allocator, remove the callback */
         if (! again || event == WMEM_CB_DESTROY_EVENT) {
             *prev = cur->next;
-            wmem_free(NULL, cur);
+            ws_free(cur);
             cur = *prev;
         }
         else {
@@ -81,7 +81,7 @@ wmem_unregister_callback(wmem_allocator_t *allocator, unsigned id)
 
         if (cur->id == id) {
             *prev = cur->next;
-            wmem_free(NULL, cur);
+            ws_free(cur);
             return;
         }
 

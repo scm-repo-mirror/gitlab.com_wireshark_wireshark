@@ -158,7 +158,7 @@ static void oid_subids_debug(const char* name, uint32_t *subids, unsigned len, c
 		if (ws_log_msg_is_active(LOG_DOMAIN_EPAN, LOG_LEVEL_NOISY)) {
 			char* sub = oid_subid2string(NULL, subids, len);
 			ws_noisy("Oid (from %s): %s %s ", method, name?name:"NULL", sub);
-			wmem_free(NULL, sub);
+			ws_free(sub);
 		}
 	}
 }
@@ -184,7 +184,7 @@ void oid_add_from_string(const char* name, const char *oid_str) {
 	} else {
 		ws_info("Failed to add Oid: %s %s ", name?name:"NULL", oid_str?oid_str:NULL);
 	}
-	wmem_free(NULL, subids);
+	ws_free(subids);
 }
 
 extern void oid_add_from_encoded(const char* name, const uint8_t *oid, int oid_len) {
@@ -198,10 +198,10 @@ extern void oid_add_from_encoded(const char* name, const uint8_t *oid, int oid_l
 		if (ws_log_msg_is_active(LOG_DOMAIN_EPAN, LOG_LEVEL_INFO)) {
 			char* bytestr = bytes_to_str_punct(NULL, oid, oid_len, ':');
 			ws_info("Failed to add Oid: %s [%d]%s ",name?name:"NULL", oid_len, bytestr);
-			wmem_free(NULL, bytestr);
+			ws_free(bytestr);
 		}
 	}
-	wmem_free(NULL, subids);
+	ws_free(subids);
 }
 
 #ifdef HAVE_LIBSMI
@@ -640,7 +640,7 @@ static void register_mibs(const char* app_env_var_prefix) {
 				sub = oid_subid2string(NULL, smiNode->oid, smiNode->oidlen);
 				ws_noisy("Node: kind=%d oid=%s name=%s ",
 					 oid_data->kind, sub, oid_data->name);
-				wmem_free(NULL, sub);
+				ws_free(sub);
 			}
 
 			if ( typedata && oid_data->value_hfid == -2 ) {
@@ -1090,7 +1090,7 @@ char *oid_resolved_from_encoded(wmem_allocator_t *scope, const uint8_t *oid, int
 	unsigned subid_oid_length = oid_encoded2subid(NULL, oid, oid_len, &subid_oid);
 
 	ret = oid_resolved(scope, subid_oid_length, subid_oid);
-	wmem_free(NULL, subid_oid);
+	ws_free(subid_oid);
 	return ret;
 }
 
@@ -1100,7 +1100,7 @@ char *rel_oid_resolved_from_encoded(wmem_allocator_t *scope, const uint8_t *oid,
 	unsigned subid_oid_length = oid_encoded2subid_sub(NULL, oid, oid_len, &subid_oid, false);
 
 	ret = rel_oid_subid2string(scope, subid_oid, subid_oid_length, false);
-	wmem_free(NULL, subid_oid);
+	ws_free(subid_oid);
 	return ret;
 }
 
@@ -1171,7 +1171,7 @@ char* oid_encoded2string(wmem_allocator_t *scope, const uint8_t* encoded, unsign
 		ret = wmem_strdup(scope, "");
 	}
 
-	wmem_free(NULL, subids);
+	ws_free(subids);
 	return ret;
 }
 
@@ -1186,7 +1186,7 @@ char* rel_oid_encoded2string(wmem_allocator_t *scope, const uint8_t* encoded, un
 		ret = wmem_strdup(scope, "");
 	}
 
-	wmem_free(NULL, subids);
+	ws_free(subids);
 	return ret;
 }
 
@@ -1197,10 +1197,10 @@ unsigned oid_string2encoded(wmem_allocator_t *scope, const char *oid_str, uint8_
 
 	if ( (subids_len = oid_string2subid(NULL, oid_str, &subids)) &&
 	     (byteslen   = oid_subid2encoded(scope, subids_len, subids, bytes)) ) {
-		wmem_free(NULL, subids);
+		ws_free(subids);
 		return byteslen;
 	}
-	wmem_free(NULL, subids);
+	ws_free(subids);
 	return 0;
 }
 
@@ -1212,7 +1212,7 @@ char *oid_resolved_from_string(wmem_allocator_t *scope, const char *oid_str) {
 	subid_oid_length = oid_string2subid(NULL, oid_str, &subid_oid);
 	resolved         = oid_resolved(scope, subid_oid_length, subid_oid);
 
-	wmem_free(NULL, subid_oid);
+	ws_free(subid_oid);
 
 	return resolved;
 }
@@ -1241,8 +1241,8 @@ char *oid_resolved(wmem_allocator_t *scope, uint32_t num_subids, uint32_t* subid
 			  *str2 = oid_subid2string(NULL, &(subids[matched]),left);
 
 		ret = wmem_strconcat(scope, oid->name ? oid->name : str1, ".", str2, NULL);
-		wmem_free(NULL, str1);
-		wmem_free(NULL, str2);
+		ws_free(str1);
+		ws_free(str2);
 		return ret;
 	} else {
 		return oid->name ? wmem_strdup(scope, oid->name) : oid_subid2string(scope, subids,matched);
@@ -1259,7 +1259,7 @@ extern void oid_both_from_encoded(wmem_allocator_t *scope, const uint8_t *oid, i
 	unsigned subids_len = oid_encoded2subid(NULL, oid, oid_len, &subids);
 	*resolved_p = oid_resolved(scope, subids_len,subids);
 	*numeric_p = oid_subid2string(scope, subids,subids_len);
-	wmem_free(NULL, subids);
+	ws_free(subids);
 }
 
 void oid_both_from_string(wmem_allocator_t *scope, const char *oid_str, char** resolved_p, char** numeric_p) {
@@ -1269,7 +1269,7 @@ void oid_both_from_string(wmem_allocator_t *scope, const char *oid_str, char** r
 	subids_len  = oid_string2subid(NULL, oid_str, &subids);
 	*resolved_p = oid_resolved(scope, subids_len,subids);
 	*numeric_p  = oid_subid2string(scope, subids,subids_len);
-	wmem_free(NULL, subids);
+	ws_free(subids);
 }
 
 /**
@@ -1359,16 +1359,16 @@ char* oid_test_a2b(uint32_t num_subids, uint32_t* subids) {
 							,str2sub_str
 							);
 
-	wmem_free(NULL, sub2enc_str);
-	wmem_free(NULL, enc2sub_str);
-	wmem_free(NULL, str2enc_str);
-	wmem_free(NULL, str2sub_str);
+	ws_free(sub2enc_str);
+	ws_free(enc2sub_str);
+	ws_free(str2enc_str);
+	ws_free(str2sub_str);
 
-	wmem_free(NULL, sub2str);
-	wmem_free(NULL, enc2sub);
-	wmem_free(NULL, sub2enc);
-	wmem_free(NULL, str2enc);
-	wmem_free(NULL, enc2str);
+	ws_free(sub2str);
+	ws_free(enc2sub);
+	ws_free(sub2enc);
+	ws_free(str2enc);
+	ws_free(enc2str);
 	return ret;
 }
 

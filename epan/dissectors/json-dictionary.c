@@ -825,7 +825,7 @@ load_json_dictionary(wmem_array_t *hf_array, GPtrArray *ett_array,
 					ws_message("JSON Dictionary: File not found: %s", trimmed);
 				}
 
-				wmem_free(NULL, dict_file);
+				ws_free(dict_file);
 			}
 
 			fclose(fp);
@@ -849,10 +849,10 @@ load_json_dictionary(wmem_array_t *hf_array, GPtrArray *ett_array,
 			success = true;  // generic mode
 		}
 
-		wmem_free(NULL, dict_file);
+		ws_free(dict_file);
 	}
 
-	wmem_free(NULL, config_file);
+	ws_free(config_file);
 	g_free(dict_dir);
 
 	return success;

@@ -102,7 +102,7 @@ diam_tree_to_csv(proto_node *node, void * data)
 		if (val_tmp)
 		{
 			val_str = g_strdup(val_tmp);
-			wmem_free(NULL, val_tmp);
+			ws_free(val_tmp);
 		} else
 			val_str = ws_strdup_printf("unsupported type: %s", ftype_name(ftype));
 

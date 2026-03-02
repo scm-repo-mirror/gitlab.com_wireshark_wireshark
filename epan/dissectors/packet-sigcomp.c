@@ -920,7 +920,7 @@ sigcomp_init_udvm(void) {
     memcpy(sip_sdp_buff+8, sip_sdp_static_dictionaty_for_sigcomp, SIP_SDP_STATE_LENGTH);
 
     g_hash_table_insert(state_buffer_table, g_strdup(partial_state_str), sip_sdp_buff);
-    wmem_free(NULL, partial_state_str);
+    ws_free(partial_state_str);
 
     presence_buff = (uint8_t *)g_malloc(PRESENCE_STATE_LENGTH + 8);
 
@@ -932,7 +932,7 @@ sigcomp_init_udvm(void) {
     memcpy(presence_buff+8, presence_static_dictionary_for_sigcomp, PRESENCE_STATE_LENGTH);
 
     g_hash_table_insert(state_buffer_table, g_strdup(partial_state_str), presence_buff);
-    wmem_free(NULL, partial_state_str);
+    ws_free(partial_state_str);
 }
 
 static void
@@ -1118,7 +1118,7 @@ static void udvm_state_create(uint8_t *state_buff,uint8_t *state_identifier,uint
         g_free(state_buff);
 
     }
-    wmem_free(NULL, partial_state_str);
+    ws_free(partial_state_str);
 }
 
 #if 1
@@ -1147,7 +1147,7 @@ void udvm_state_free(uint8_t buff[],uint16_t p_id_start,uint16_t p_id_length) {
         g_hash_table_remove (state_buffer_table, partial_state_str);
         g_free(dummy_buff);
     }
-    wmem_free(NULL, partial_state_str);
+    ws_free(partial_state_str);
 }
 #endif
 

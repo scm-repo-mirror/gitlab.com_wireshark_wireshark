@@ -402,7 +402,7 @@ def xml2obj(src):
                 ret += self.indent_out('srtp_add_address(pinfo, PT_UDP, &%s, %s, 0, "SKINNY", pinfo->num, false, NULL, NULL, NULL);\n' %(self.use_param, self.name))
                 ret += self.indent_out('%s_str = address_to_display(NULL, &%s);\n' % (self.use_param, self.use_param))
                 ret += self.indent_out('si->additionalInfo = ws_strdup_printf("%%s:%%d", %s_str, %s);\n' % (self.use_param, self.name))
-                ret += self.indent_out('wmem_free(NULL, %s_str);\n' % (self.use_param))
+                ret += self.indent_out('ws_free(%s_str);\n' % (self.use_param))
 
             return ret
 

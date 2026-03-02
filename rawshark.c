@@ -1251,14 +1251,14 @@ static bool print_field_value(field_info *finfo, int cmd_line_index)
             }
         }
         printf(" %d=\"%s\"", cmd_line_index, label_s->str);
-        wmem_free(NULL, fs_buf);
+        ws_free(fs_buf);
         return true;
     }
 
     if(fs_buf)
     {
         printf(" %d=\"%s\"", cmd_line_index, fs_ptr);
-        wmem_free(NULL, fs_buf);
+        ws_free(fs_buf);
         return true;
     }
 

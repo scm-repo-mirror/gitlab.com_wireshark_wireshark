@@ -196,7 +196,7 @@ void PreferenceEditorFrame::rangeLineEditTextEdited(const QString &new_str)
     range_t *new_range = NULL;
 
     convert_ret_t ret = range_convert_str(NULL, &new_range, new_str.toUtf8().constData(), prefs_get_max_value(pref_));
-    wmem_free(NULL, new_range_);
+    ws_free(new_range_);
     new_range_ = new_range;
 
     if (ret == CVT_NO_ERROR) {
@@ -294,7 +294,7 @@ void PreferenceEditorFrame::on_buttonBox_rejected()
 {
     pref_ = NULL;
     module_ = NULL;
-    wmem_free(NULL, new_range_);
+    ws_free(new_range_);
     new_range_ = NULL;
     animatedHide();
 }

@@ -1208,7 +1208,7 @@ static void format_custom_msgtype(char *out, uint32_t in)
 	else {
 		tmp_str = val_to_str(NULL, in, oml_fom_msgtype_vals, "Unknown 0x%02x");
 		snprintf(out, ITEM_LABEL_LENGTH, "%s", tmp_str);
-		wmem_free(NULL, tmp_str);
+		ws_free(tmp_str);
 	}
 }
 
@@ -1235,7 +1235,7 @@ static void format_custom_attr(char *out, uint32_t in)
 	else {
 		tmp_str = val_to_str(NULL, in, oml_fom_attr_vals, "Unknown 0x%02x");
 		snprintf(out, ITEM_LABEL_LENGTH, "%s", tmp_str);
-		wmem_free(NULL, tmp_str);
+		ws_free(tmp_str);
 	}
 }
 

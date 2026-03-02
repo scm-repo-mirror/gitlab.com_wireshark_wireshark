@@ -876,8 +876,8 @@ void FollowStreamDialog::showBuffer(QByteArray &buffer, size_t nchars, bool is_f
                 "    port: %2\n")
                 .arg(hostname1, port1), true, 0);
 
-            wmem_free(NULL, port0);
-            wmem_free(NULL, port1);
+            ws_free(port0);
+            ws_free(port1);
 
             addText("packets:\n", false, 0, false);
         }
@@ -964,8 +964,8 @@ QString FollowStreamDialog::serverToClientString() const
             follow_info_.bytes_written[0],
             FORMAT_SIZE_UNIT_BYTES, FORMAT_SIZE_PREFIX_SI)));
 
-    wmem_free(NULL, port0);
-    wmem_free(NULL, port1);
+    ws_free(port0);
+    ws_free(port1);
 
     return ret;
 }
@@ -990,8 +990,8 @@ QString FollowStreamDialog::clientToServerString() const
             follow_info_.bytes_written[1],
             FORMAT_SIZE_UNIT_BYTES, FORMAT_SIZE_PREFIX_SI)));
 
-    wmem_free(NULL, port0);
-    wmem_free(NULL, port1);
+    ws_free(port0);
+    ws_free(port1);
 
     return ret;
 }

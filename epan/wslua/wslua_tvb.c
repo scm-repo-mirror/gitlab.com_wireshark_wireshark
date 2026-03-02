@@ -124,7 +124,7 @@ WSLUA_METAMETHOD Tvb__tostring(lua_State* L) {
 
     lua_pushfstring(L, "TVB(%d) : %s", len, str);
 
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* The string. */
 }
@@ -985,7 +985,7 @@ WSLUA_METHOD TvbRange_string(lua_State* L) {
 
     str = (char*)tvb_get_string_enc(NULL,tvbr->tvb->ws_tvb,tvbr->offset,tvbr->len,encoding);
     lua_pushlstring(L, str, strlen(str));
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* A string containing all bytes in the <<lua_class_TvbRange,`TvbRange`>> including all zeroes (e.g., "a\000bc\000"). */
 }
@@ -1003,7 +1003,7 @@ static int TvbRange_ustring_any(lua_State* L, bool little_endian) {
 
     str = (char*)tvb_get_string_enc(NULL,tvbr->tvb->ws_tvb,tvbr->offset,tvbr->len,(little_endian ? ENC_UTF_16|ENC_LITTLE_ENDIAN : ENC_UTF_16|ENC_BIG_ENDIAN));
     lua_pushlstring(L, str, strlen(str));
-    wmem_free(NULL, str);
+    ws_free(str);
 
     return 1; /* The string */
 }
@@ -1052,7 +1052,7 @@ WSLUA_METHOD TvbRange_stringz(lua_State* L) {
     }
 
     lua_pushstring(L, str);
-    wmem_free(NULL, str);
+    ws_free(str);
     lua_pushinteger(L, length);
 
     WSLUA_RETURN(2); /* The string containing all bytes in the <<lua_class_TvbRange,`TvbRange`>> up to the first terminating zero, and the length of that string. */
@@ -1124,7 +1124,7 @@ static int TvbRange_ustringz_any(lua_State* L, bool little_endian) {
                                 (little_endian ? ENC_UTF_16|ENC_LITTLE_ENDIAN : ENC_UTF_16|ENC_BIG_ENDIAN));
     lua_pushstring(L, str);
     lua_pushinteger(L,count);
-    wmem_free(NULL, str);
+    ws_free(str);
 
     return 2; /* The zero terminated string, the length found in tvbr */
 }
@@ -1175,7 +1175,7 @@ WSLUA_METHOD TvbRange_bytes(lua_State* L) {
         ba = g_byte_array_new();
         raw = (uint8_t *)tvb_memdup(NULL,tvbr->tvb->ws_tvb,tvbr->offset,tvbr->len);
         g_byte_array_append(ba,raw,tvbr->len);
-        wmem_free(NULL, raw);
+        ws_free(raw);
         pushByteArray(L,ba);
         lua_pushinteger(L, tvbr->len);
     }
@@ -1708,7 +1708,7 @@ WSLUA_METAMETHOD TvbRange__tostring(lua_State* L) {
     } else {
         str = tvb_bytes_to_str(NULL,tvbr->tvb->ws_tvb,tvbr->offset,tvbr->len);
         lua_pushstring(L,str);
-        wmem_free(NULL, str);
+        ws_free(str);
     }
 
     WSLUA_RETURN(1); /* A Lua hex string of the <<lua_class_TvbRange,`TvbRange`>> truncated to 24 bytes. */

@@ -91,7 +91,7 @@ WSLUA_METAMETHOD NSTime__tostring(lua_State* L) {
         str = wmem_strdup_printf(NULL, "%ld.%09d", secs, nsecs);
     }
     lua_pushstring(L, str);
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* The string representing the nstime. */
 }

@@ -3575,7 +3575,7 @@ quic_hkdf_expand_label(int hash_algo, uint8_t *secret, unsigned secret_len, cons
     unsigned char *out_mem = NULL;
     if (tls13_hkdf_expand_label(hash_algo, &secret_si, "tls13 ", label, out_len, &out_mem)) {
         memcpy(out, out_mem, out_len);
-        wmem_free(NULL, out_mem);
+        ws_free(out_mem);
         return true;
     }
     return false;

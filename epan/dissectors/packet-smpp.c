@@ -1795,7 +1795,7 @@ smpp_handle_tlv(proto_tree *tree, tvbuff_t *tvb, packet_info *pinfo, int *offset
                     char *str;
                     str = tvb_bytes_to_str(NULL, tvb,*offset,length);
                     proto_item_append_text(sub_tree,": %s", str);
-                    wmem_free(NULL, str);
+                    ws_free(str);
                 }
 
                 (*offset) += length;

@@ -390,7 +390,7 @@ scan_local_interfaces_filtered(capture_options* capture_opts, GList * allowed_ty
                         /* In case we add non-IP addresses */
                         break;
                 }
-                wmem_free(NULL, temp_addr_str);
+                ws_free(temp_addr_str);
             }
         }
         device.addresses = g_strdup(ip_str->str);

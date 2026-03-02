@@ -655,7 +655,7 @@ void PacketList::contextMenuEvent(QContextMenuEvent *event)
     if (! hasFocus() && cap_file_ && cap_file_->finfo_selected) {
         char *tmp_field = proto_construct_match_selected_string(cap_file_->finfo_selected, cap_file_->edt);
         selectedfilter = QString(tmp_field);
-        wmem_free(NULL, tmp_field);
+        ws_free(tmp_field);
     }
 
     bool have_filter_expr = !selectedfilter.isEmpty();

@@ -158,7 +158,7 @@ df_func_string(GSList *stack, uint32_t arg_count _U_, df_cell_t *retval)
 
         new_ft_string = fvalue_new(FT_STRING);
         fvalue_set_string(new_ft_string, s);
-        wmem_free(NULL, s);
+        ws_free(s);
         df_cell_append(retval, new_ft_string);
     }
 
@@ -259,7 +259,7 @@ df_func_base(GSList *stack, uint32_t arg_count _U_, df_cell_t *retval, int base)
 
         new_ft_string = fvalue_new(FT_STRING);
         fvalue_set_string(new_ft_string, s);
-        wmem_free(NULL, s);
+        ws_free(s);
         df_cell_append(retval, new_ft_string);
     }
 

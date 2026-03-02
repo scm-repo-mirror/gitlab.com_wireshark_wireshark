@@ -471,7 +471,7 @@ sm_fragment_free_persistent_key(void *ptr)
     sm_fragment_key *key = (sm_fragment_key *)ptr;
 
     if(key) {
-        wmem_free(NULL, (void*)key->addr_info);
+        ws_free((void*)key->addr_info);
         free_address(&key->src);
         free_address(&key->dst);
         g_slice_free(sm_fragment_key, key);

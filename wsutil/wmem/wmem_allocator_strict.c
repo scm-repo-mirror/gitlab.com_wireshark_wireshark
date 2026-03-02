@@ -124,7 +124,7 @@ wmem_strict_free(void *private_data, void *ptr)
 
     memset(block, WMEM_POSTFILL, WMEM_FULL_SIZE(block->data_len));
 
-    wmem_free(NULL, block);
+    ws_free(block);
 }
 
 static void *
@@ -193,7 +193,7 @@ wmem_strict_gc(void *private_data _U_)
 static void
 wmem_strict_allocator_cleanup(void *private_data)
 {
-    wmem_free(NULL, private_data);
+    ws_free(private_data);
 }
 
 void

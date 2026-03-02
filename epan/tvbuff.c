@@ -1956,7 +1956,7 @@ tvb_get_string_bytes(tvbuff_t *tvb, const unsigned offset, const unsigned length
 		}
 	}
 
-	wmem_free(NULL, ptr);
+	ws_free(ptr);
 
 	return retval;
 }
@@ -2222,11 +2222,11 @@ tvb_get_string_time(tvbuff_t *tvb, const unsigned offset, const unsigned length,
 
 	if (endoff)
 	    *endoff = (unsigned)(offset + (end - begin));
-	wmem_free(NULL, begin);
+	ws_free(begin);
 	return ns;
 
 fail:
-	wmem_free(NULL, begin);
+	ws_free(begin);
 	return NULL;
 }
 

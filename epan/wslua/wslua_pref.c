@@ -838,7 +838,7 @@ WSLUA_METAMETHOD Prefs__index(lua_State* L) {
                     {
                     char *push_str = range_convert_range(NULL, prefs_p->value.r);
                     lua_pushstring(L, push_str);
-                    wmem_free(NULL, push_str);
+                    ws_free(push_str);
                     }
                     break;
                 case PREF_UAT:

@@ -532,8 +532,8 @@ QList<QList<QVariant>> TrafficTab::selectedItemsIOGData()
                     lst_agg.append(QString(dst_addr));
                 }
 
-                wmem_free(NULL, src_addr);
-                wmem_free(NULL, dst_addr);
+                ws_free(src_addr);
+                ws_free(dst_addr);
             }
         }
         dataItems.append(lst_ids);

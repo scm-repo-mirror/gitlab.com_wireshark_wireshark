@@ -5631,7 +5631,7 @@ bacapp_get_address_label(const char *tag, address *addr)
 
     addr_str = address_to_str(NULL, addr);
     label_str = wmem_strconcat(NULL, tag, addr_str, NULL);
-    wmem_free(NULL, addr_str);
+    ws_free(addr_str);
     return label_str;
 }
 
@@ -5673,8 +5673,8 @@ bacapp_stats_tree_packet(stats_tree* st, packet_info* pinfo, epan_dissect_t* edt
         }
     }
 
-    wmem_free(NULL, srcstr);
-    wmem_free(NULL, dststr);
+    ws_free(srcstr);
+    ws_free(dststr);
 
     return TAP_PACKET_REDRAW;
 }
@@ -5715,8 +5715,8 @@ bacapp_stats_tree_service(stats_tree* st, packet_info* pinfo, epan_dissect_t* ed
         }
     }
 
-    wmem_free(NULL, srcstr);
-    wmem_free(NULL, dststr);
+    ws_free(srcstr);
+    ws_free(dststr);
 
     return TAP_PACKET_REDRAW;
 }
@@ -5756,8 +5756,8 @@ bacapp_stats_tree_objectid(stats_tree* st, packet_info* pinfo, epan_dissect_t* e
         }
     }
 
-    wmem_free(NULL, srcstr);
-    wmem_free(NULL, dststr);
+    ws_free(srcstr);
+    ws_free(dststr);
 
     return TAP_PACKET_REDRAW;
 }
@@ -5797,8 +5797,8 @@ bacapp_stats_tree_instanceid(stats_tree* st, packet_info* pinfo, epan_dissect_t*
         }
     }
 
-    wmem_free(NULL, srcstr);
-    wmem_free(NULL, dststr);
+    ws_free(srcstr);
+    ws_free(dststr);
 
     return TAP_PACKET_REDRAW;
 }

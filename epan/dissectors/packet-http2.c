@@ -1116,11 +1116,11 @@ http2_fake_headers_update_cb(void* r, char** err)
     empty = range_empty(NULL);
     if (ranges_are_equal(rec->server_port_range, empty)) {
         *err = g_strdup("Must specify server port(s) (like 50051 or 50051,60051-60054)");
-        wmem_free(NULL, empty);
+        ws_free(empty);
         return false;
     }
 
-    wmem_free(NULL, empty);
+    ws_free(empty);
 
     /* Check header_name */
     if (rec->header_name == NULL) {
@@ -1155,7 +1155,7 @@ http2_fake_headers_free_cb(void* r)
 {
     http2_fake_header_t* rec = (http2_fake_header_t*)r;
 
-    wmem_free(NULL, rec->server_port_range);
+    ws_free(rec->server_port_range);
     g_free(rec->header_name);
     g_free(rec->header_value);
 }

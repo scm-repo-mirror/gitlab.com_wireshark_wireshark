@@ -193,8 +193,8 @@ sctpstat_draw(void *phs)
 				tmp->chunk_count[SCTP_COOKIE_ACK_CHUNK_ID],
 				tmp->chunk_count[SCTP_ABORT_CHUNK_ID],
 				tmp->chunk_count[SCTP_ERROR_CHUNK_ID]);
-		wmem_free(NULL, src_addr);
-		wmem_free(NULL, dst_addr);
+		ws_free(src_addr);
+		ws_free(dst_addr);
 	}
 	printf("---------------------------------------------------------------------------------------------------------------------------------------\n");
 }

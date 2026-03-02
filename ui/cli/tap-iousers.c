@@ -112,10 +112,10 @@ iousers_draw(void *arg)
 					printf("%-26s <-> %-26s",
 							src, dst
 						);
-					wmem_free(NULL, src_port);
-					wmem_free(NULL, dst_port);
-					wmem_free(NULL, src);
-					wmem_free(NULL, dst);
+					ws_free(src_port);
+					ws_free(dst_port);
+					ws_free(src);
+					ws_free(dst);
 				} else {
 					printf("%-20s <-> %-20s",
 						src_addr, dst_addr
@@ -136,9 +136,9 @@ iousers_draw(void *arg)
 						iui->tx_frames+iui->rx_frames,
 						total_bytes
 					);
-					wmem_free(NULL, rx_bytes);
-					wmem_free(NULL, tx_bytes);
-					wmem_free(NULL, total_bytes);
+					ws_free(rx_bytes);
+					ws_free(tx_bytes);
+					ws_free(total_bytes);
 				} else {
 					printf("  %6" PRIu64 " %9"  PRIu64
 					       "  %6" PRIu64 " %9" PRIu64
@@ -149,8 +149,8 @@ iousers_draw(void *arg)
 						iui->tx_bytes+iui->rx_bytes
 					);
 				}
-				wmem_free(NULL, src_addr);
-				wmem_free(NULL, dst_addr);
+				ws_free(src_addr);
+				ws_free(dst_addr);
 
 				switch (timestamp_get_type()) {
 				case TS_ABSOLUTE:

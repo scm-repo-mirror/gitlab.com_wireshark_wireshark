@@ -1716,7 +1716,7 @@ dhcp_time_in_s_secs_fmt(char *s, uint32_t v)
 	/* Only used by option 2 Time Offset, which is deprecated. */
 	char* secs_str = signed_time_secs_to_str(NULL, (int32_t)v);
 	snprintf(s, ITEM_LABEL_LENGTH, "%s (%d)", secs_str, (int32_t)v);
-	wmem_free(NULL, secs_str);
+	ws_free(secs_str);
 }
 
 static void
@@ -1726,7 +1726,7 @@ dhcp_time_in_u_secs_fmt(char *s, uint32_t v)
 	if (v != 0xffffffff) {
 		char* secs_str = unsigned_time_secs_to_str(NULL, v);
 		snprintf(s, ITEM_LABEL_LENGTH, "%s (%d)", secs_str, v);
-		wmem_free(NULL, secs_str);
+		ws_free(secs_str);
 	} else {
 		snprintf(s, ITEM_LABEL_LENGTH, "infinity (%d)", v);
 	}

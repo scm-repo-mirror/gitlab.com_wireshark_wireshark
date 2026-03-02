@@ -652,7 +652,7 @@ static char *key_to_str( const iax_circuit_key *key )
              addrstr,
              key->port,
              key->callno);
-  wmem_free(NULL, addrstr);
+  ws_free(addrstr);
   return strp;
 }
 #endif
@@ -965,8 +965,8 @@ static iax_call_data *iax_lookup_call( packet_info *pinfo,
           "from {%s:%u:%u} to {%s:%u:%u}", pinfo->num,
           srcstr, pinfo->srcport, scallno,
           dststr, pinfo->destport, dcallno);
-  wmem_free(NULL, srcstr);
-  wmem_free(NULL, dststr);
+  ws_free(srcstr);
+  ws_free(dststr);
 #endif
 
 

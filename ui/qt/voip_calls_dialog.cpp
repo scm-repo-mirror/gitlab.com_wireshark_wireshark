@@ -547,7 +547,7 @@ void VoipCallsDialog::prepareFilter()
                         (uint8_t) (h323info->q931_crv2 & 0x00ff),
                         (uint8_t)((h323info->q931_crv2 & 0xff00)>>8));
                     listb = g_list_first(h323info->h245_list);
-					wmem_free(NULL, guid_str);
+					ws_free(guid_str);
                     while (listb) {
                         h245_add = gxx_list_data(h245_address_t *, listb);
                         g_string_append_printf(filter_string_fwd,

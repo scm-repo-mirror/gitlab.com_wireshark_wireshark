@@ -355,7 +355,7 @@ void RpcServiceResponseTimeDialog::provideParameterData()
         guid_key *dkey = dce_name_to_uuid_key_[program_name];
         char* guid_str = guid_to_str(NULL, &dkey->guid);
         srtString = QString(",%1,%2.0").arg(guid_str).arg(version_combo_->itemData(version_combo_->currentIndex()).toUInt());
-        wmem_free(NULL, guid_str);
+        ws_free(guid_str);
         break;
     }
     case OncRpc:

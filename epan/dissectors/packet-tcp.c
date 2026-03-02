@@ -1414,7 +1414,7 @@ tcp_seq_analysis_packet( void *ptr, packet_info *pinfo, epan_dissect_t *edt _U_,
         sai->frame_label = g_strdup(flags);
     }
 
-    wmem_free(NULL, flags);
+    ws_free(flags);
 
     if (tcph->th_flags & TH_ACK)
         sai->comment = ws_strdup_printf("Seq = %u Ack = %u",tcph->th_seq, tcph->th_ack);

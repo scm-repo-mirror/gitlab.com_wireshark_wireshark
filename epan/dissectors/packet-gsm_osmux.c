@@ -214,8 +214,8 @@ static char* stream_str(struct osmux_stream *stream, packet_info* pinfo)
     str = wmem_strdup_printf(pinfo->pool, "%u ([%s:%u->%s:%u]:%u)", stream->id,
                 ip_str, stream->key->srcport, ip2_str, stream->key->destport,
                 stream->key->cid);
-    wmem_free(NULL, ip_str);
-    wmem_free(NULL, ip2_str);
+    ws_free(ip_str);
+    ws_free(ip2_str);
 
     return str;
 }

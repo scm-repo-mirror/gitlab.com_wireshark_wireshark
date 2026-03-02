@@ -809,7 +809,7 @@ wmem_block_free_jumbo(wmem_block_allocator_t *allocator,
 
     wmem_block_remove_from_block_list(allocator, block);
 
-    wmem_free(NULL, block);
+    ws_free(block);
 }
 
 /* Reallocs special 'jumbo' blocks of sizes that won't fit normally. */
@@ -1019,7 +1019,7 @@ wmem_block_free_all(void *private_data)
         if (chunk->jumbo) {
             wmem_block_remove_from_block_list(allocator, cur);
             cur = cur->next;
-            wmem_free(NULL, WMEM_CHUNK_TO_BLOCK(chunk));
+            ws_free(WMEM_CHUNK_TO_BLOCK(chunk));
         }
         else {
             wmem_block_init_block(allocator, cur);
@@ -1067,7 +1067,7 @@ wmem_block_gc(void *private_data)
             else if (allocator->master_head == chunk) {
                 allocator->master_head = free_chunk->next;
             }
-            wmem_free(NULL, cur);
+            ws_free(cur);
         }
         else {
             /* part of this block is used, so add it to the new block list */
@@ -1086,7 +1086,7 @@ wmem_block_allocator_cleanup(void *private_data)
     wmem_block_gc(private_data);
 
     /* then just free the allocator structs */
-    wmem_free(NULL, private_data);
+    ws_free(private_data);
 }
 
 void

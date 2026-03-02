@@ -39,12 +39,12 @@ ipv6_from_literal(fvalue_t *fv, const char *s, bool allow_partial_value _U_, cha
 		if (err_msg != NULL)
 			*err_msg = ws_strdup_printf("\"%s\" is not a valid hostname or IPv6 address.", s);
 		if (addr_str_to_free)
-			wmem_free(NULL, addr_str_to_free);
+			ws_free(addr_str_to_free);
 		return false;
 	}
 
 	if (addr_str_to_free)
-		wmem_free(NULL, addr_str_to_free);
+		ws_free(addr_str_to_free);
 
 	/* If prefix */
 	if (slash) {

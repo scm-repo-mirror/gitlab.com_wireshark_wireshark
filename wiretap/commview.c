@@ -727,7 +727,7 @@ commview_ncfx_open(wtap *wth, int *err, char **err_info)
 			 * Not a valid record header - not our file;
 			 * discard the error.
 			 */
-			wmem_free(NULL, *err_info);
+			ws_free(*err_info);
 			*err_info = NULL;
 			return WTAP_OPEN_NOT_MINE;
 		}

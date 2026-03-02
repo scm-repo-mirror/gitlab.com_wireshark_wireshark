@@ -102,7 +102,7 @@ WSLUA_FUNCTION wslua_format_date(lua_State* LS) { /* Formats an absolute timesta
     then.nsecs = (uint32_t) ( (timestamp-(double)(then.secs))*1000000000);
     str = abs_time_to_str(NULL, &then, ABSOLUTE_TIME_LOCAL, true);
     lua_pushstring(LS,str);
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* A string with the formated date */
 }
@@ -117,7 +117,7 @@ WSLUA_FUNCTION wslua_format_time(lua_State* LS) { /* Formats a relative timestam
     then.nsecs = (uint32_t) ( (timestamp-(double)(then.secs))*1000000000);
     str = rel_time_to_str(NULL, &then);
     lua_pushstring(LS,str);
-    wmem_free(NULL, str);
+    ws_free(str);
 
     WSLUA_RETURN(1); /* A string with the formated time */
 }
@@ -187,7 +187,7 @@ WSLUA_FUNCTION wslua_get_preference(lua_State *L) {
             {
                 char *range_value = range_convert_range(NULL, prefs_get_range_value_real(pref, pref_current));
                 lua_pushstring(L,range_value);
-                wmem_free(NULL, range_value);
+                ws_free(range_value);
                 break;
             }
             case PREF_UAT:
@@ -294,7 +294,7 @@ WSLUA_FUNCTION wslua_set_preference(lua_State *L) {
                     return luaL_error(L, "illegal range (syntax error)");
                 }
                 changed = prefs_set_range_value(pref, range, pref_current);
-                wmem_free(NULL, range);
+                ws_free(range);
                 module->prefs_changed_flags |= changed;
                 lua_pushboolean(L, changed);
                 break;

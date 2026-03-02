@@ -885,7 +885,7 @@ cllog_open(wtap *wth, int *err, char **err_info)
                     g_free(clLog);
                     if (*err == WTAP_ERR_BAD_FILE)
                     {
-                        wmem_free(NULL, *err_info);
+                        ws_free(*err_info);
                         *err_info = NULL;
                     }
                     return WTAP_OPEN_NOT_MINE;

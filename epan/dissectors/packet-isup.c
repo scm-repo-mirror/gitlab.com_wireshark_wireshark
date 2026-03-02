@@ -10677,8 +10677,8 @@ msg_stats_tree_packet(stats_tree *st, packet_info *pinfo, epan_dissect_t *edt _U
   src = address_to_str(NULL, &pinfo->src);
   dst = address_to_str(NULL, &pinfo->dst);
   dir = wmem_strdup_printf(NULL, "%s->%s", src, dst);
-  wmem_free(NULL, src);
-  wmem_free(NULL, dst);
+  ws_free(src);
+  ws_free(dst);
 
   msg_node = tick_stat_node(st, msg, st_node_msg, true);
   tick_stat_node(st, dir, msg_node, false);
@@ -10686,7 +10686,7 @@ msg_stats_tree_packet(stats_tree *st, packet_info *pinfo, epan_dissect_t *edt _U
   dir_node = tick_stat_node(st, dir, st_node_dir, true);
   tick_stat_node(st, msg, dir_node, false);
 
-  wmem_free(NULL, dir);
+  ws_free(dir);
 
   return TAP_PACKET_REDRAW;
 }

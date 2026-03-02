@@ -46,8 +46,8 @@ static tap_credential_t* tap_credential_clone(tap_credential_t* auth)
 
 static void tap_credential_free(tap_credential_t *auth)
 {
-    wmem_free(NULL, auth->username);
-    wmem_free(NULL, auth->info);
+    ws_free(auth->username);
+    ws_free(auth->info);
 }
 
 static void tap_credentials_free_all(credentials_tapdata_t *c)
@@ -85,7 +85,7 @@ static tap_packet_status credentials_packet(void *p, packet_info *pinfo _U_, epa
     /* wmem_array_append() takes a copy of the data, so we need to free our clone.
      * But not its copies of the strings; tap_credential_free() frees those.
      */
-    wmem_free(NULL, clone);
+    ws_free(clone);
 
     return TAP_PACKET_REDRAW;
 }

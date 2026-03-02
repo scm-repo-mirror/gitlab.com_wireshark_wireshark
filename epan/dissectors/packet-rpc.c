@@ -372,7 +372,7 @@ rpcstat_init(struct register_srt* srt, GArray* srt_array)
 	{
 		const char *proc_name = rpc_proc_name(NULL, tap_data->program, tap_data->version, i);
 		init_srt_table_row(rpc_srt_table, i, proc_name);
-		wmem_free(NULL, (void *)proc_name);
+		ws_free((void *)proc_name);
 	}
 }
 

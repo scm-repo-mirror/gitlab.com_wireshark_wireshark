@@ -255,11 +255,11 @@ WSLUA_METHOD Proto_register_heuristic(lua_State* L) {
 
     /* verify that this is not already registered */
     if (find_heur_dissector_by_unique_short_name(short_name)) {
-        wmem_free(NULL, short_name);
+        ws_free(short_name);
         luaL_error(L, "'%s' is already registered as heuristic", proto->loname);
         return 0;
     }
-    wmem_free(NULL, short_name);
+    ws_free(short_name);
 
     /* we'll check if the second form of this function was called: when the second arg is
        a Dissector obejct. The truth is we don't need the Dissector object to do this
@@ -325,7 +325,7 @@ WSLUA_METHOD Proto_register_heuristic(lua_State* L) {
         /* XXX - ADD PARAMETERS FOR NEW heur_dissector_add PARAMETERS!!! */
         heur_dissector_add(listname, heur_dissect_lua, proto_name, short_name, proto->hfid, HEURISTIC_ENABLE);
 
-        wmem_free(NULL, short_name);
+        ws_free(short_name);
     } else {
         luaL_argerror(L,3,"The heuristic dissector must be a function");
     }

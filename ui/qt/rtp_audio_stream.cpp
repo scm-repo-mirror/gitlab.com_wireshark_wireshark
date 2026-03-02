@@ -727,8 +727,8 @@ QString RtpAudioStream::getIDAsQString()
         .arg(dst_addr_str)
         .arg(id_.dst_port)
         .arg(QStringLiteral("0x%1").arg(id_.ssrc, 0, 16));
-    wmem_free(NULL, src_addr_str);
-    wmem_free(NULL, dst_addr_str);
+    ws_free(src_addr_str);
+    ws_free(dst_addr_str);
 
     return str;
 }

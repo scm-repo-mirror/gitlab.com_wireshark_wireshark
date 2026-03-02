@@ -488,7 +488,7 @@ sequence_analysis_dump_to_file(FILE  *of, seq_analysis_info_t *sainfo, unsigned 
         /* print the node identifiers */
         addr_str = address_to_display(NULL, &(sainfo->nodes[i+first_node]));
         g_string_printf(label_string, "| %s", addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
         enlarge_string(label_string, NODE_CHARS_WIDTH*2, ' ');
         fprintf(of, "%s", label_string->str);
         g_string_printf(label_string, "| ");
@@ -506,7 +506,7 @@ sequence_analysis_dump_to_file(FILE  *of, seq_analysis_info_t *sainfo, unsigned 
         /* print the node identifiers */
         addr_str = address_to_display(NULL, &(sainfo->nodes[i+first_node]));
         g_string_printf(label_string, "| %s", addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
         if (label_string->len < NODE_CHARS_WIDTH)
         {
             enlarge_string(label_string, NODE_CHARS_WIDTH, ' ');

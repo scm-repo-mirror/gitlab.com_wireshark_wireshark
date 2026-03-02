@@ -471,7 +471,7 @@ void ManageInterfacesDialog::updateRemoteInterfaceList(capture_options* capture_
                 /* In case we add non-IP addresses */
                 break;
             }
-            wmem_free(NULL, temp_addr_str);
+            ws_free(temp_addr_str);
         } /* for curr_addr */
         linktype_count = 0;
         device.links = NULL;

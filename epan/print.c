@@ -589,7 +589,7 @@ proto_tree_write_node_pdml(proto_node *node, void *data)
                 fputs("\" show=\"", pdata->fh);
                 print_escaped_xml(pdata->fh, dfilter_string);
             }
-            wmem_free(NULL, dfilter_string);
+            ws_free(dfilter_string);
 
             /*
              * XXX - should we omit "value" for any fields?
@@ -837,7 +837,7 @@ write_json_proto_node_list(GSList *proto_node_list_head, write_json_data *pdata)
         bool has_value = value_string_repr != NULL;
         bool is_pseudo_text_field = fi->hfinfo->id == hf_text_only;
 
-        wmem_free(NULL, value_string_repr); // fvalue_to_string_repr returns allocated buffer
+        ws_free(value_string_repr); // fvalue_to_string_repr returns allocated buffer
 
         // "-x" command line option. A "_raw" suffix is added to the json key so the textual value can be printed
         // with the original json key. If both hex and text writing are enabled the raw information of fields whose
@@ -1022,7 +1022,7 @@ write_json_proto_node_value(proto_node *node, write_json_data *pdata)
     // so we can output booleans and numbers and not only strings.
     json_dumper_value_string(pdata->dumper, value_string_repr);
 
-    wmem_free(NULL, value_string_repr);
+    ws_free(value_string_repr);
 }
 
 /**
@@ -1296,7 +1296,7 @@ ek_write_field_value(field_info *fi, write_json_data* pdata)
         default:
             dfilter_string = fvalue_to_string_repr(NULL, fi->value, FTREPR_EK, fi->hfinfo->display);
             json_dumper_value_string(pdata->dumper, dfilter_string);
-            wmem_free(NULL, dfilter_string);
+            ws_free(dfilter_string);
             break;
         }
     }
@@ -1499,7 +1499,7 @@ print_pdml_geninfo(epan_dissect_t *edt, FILE *fh)
             "    <field name=\"timestamp\" pos=\"0\" show=\"%s\" showname=\"Captured Time\" value=\"%jd.%09d\" size=\"%d\"/>\n",
             tmp, (intmax_t)edt->pi.abs_ts.secs, edt->pi.abs_ts.nsecs, frame_finfo->length);
 
-    wmem_free(NULL, tmp);
+    ws_free(tmp);
 
     /* Print geninfo end */
     fprintf(fh,
@@ -1660,7 +1660,7 @@ write_carrays_hex_data(uint32_t num, FILE *fh, epan_dissect_t *edt)
         description = get_data_source_description(src);
         if (description) {
             fprintf(fh, "// %s\n", description);
-            wmem_free(NULL, description);
+            ws_free(description);
         }
         if (src_num) {
             fprintf(fh, "static const unsigned char pkt%u_%u[%u] = {\n",
@@ -1810,7 +1810,7 @@ print_escaped_csv(FILE *fh, const char *unescaped_string, char delimiter, char q
         escaped_string = ws_escape_csv(NULL, unescaped_string, true, quote_char, true, escape_wsp);
     }
     fputs(escaped_string, fh);
-    wmem_free(NULL, escaped_string);
+    ws_free(escaped_string);
 }
 
 static void
@@ -1957,7 +1957,7 @@ print_hex_data(print_stream_t *stream, epan_dissect_t *edt, unsigned hexdump_opt
         if (multiple_sources && (HEXDUMP_SOURCE_OPTION(hexdump_options) == HEXDUMP_SOURCE_MULTI)) {
             description = get_data_source_description(src);
             line = ws_strdup_printf("%s:", description);
-            wmem_free(NULL, description);
+            ws_free(description);
             print_line(stream, 0, line);
             g_free(line);
         }
@@ -2698,7 +2698,7 @@ char* get_node_field_value(field_info* fi, epan_dissect_t* edt)
                     }
                     *ret = '\0';
                     ret = g_strdup(dfilter_string);
-                    wmem_free(NULL, dfilter_string);
+                    ws_free(dfilter_string);
                 } else {
                     if (fi->hfinfo->display & BASE_ALLOW_ZERO) {
                         ret = g_strdup("<none>");
@@ -2713,7 +2713,7 @@ char* get_node_field_value(field_info* fi, epan_dissect_t* edt)
             dfilter_string = fvalue_to_string_repr(NULL, fi->value, FTREPR_DISPLAY, fi->hfinfo->display);
             if (dfilter_string != NULL) {
                 char* ret = g_strdup(dfilter_string);
-                wmem_free(NULL, dfilter_string);
+                ws_free(dfilter_string);
                 return ret;
             } else {
                 return get_field_hex_value(edt->pi.data_src, fi);

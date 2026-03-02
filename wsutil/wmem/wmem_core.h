@@ -167,6 +167,15 @@ void
 wmem_free(wmem_allocator_t *allocator, void *ptr);
 
 /**
+ * @brief Convenience macro for freeing allocated memory using the NULL allocator.
+ *
+ * This macro wraps `wmem_free()` with a NULL allocator.
+ *
+ * @param ptr The pointer to the memory block to free.
+ */
+#define ws_free(ptr) wmem_free(NULL, ptr)
+
+/**
  * @brief Resizes a block of memory, potentially moving it if resizing it in place
  * is not possible.
  *

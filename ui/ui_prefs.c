@@ -131,7 +131,7 @@ ui_prefs_write_module(module_t* module, void* user_data)
 }
 
 prefs_set_pref_e
-ui_prefs_read_pref(char* pref_name, const char* value, void* private_data _U_, bool return_range_errors)
+ui_prefs_read_pref(char* pref_name, const char* value, void* private_data, bool return_range_errors)
 {
     unsigned cval;
     unsigned uval;
@@ -169,7 +169,7 @@ ui_prefs_read_pref(char* pref_name, const char* value, void* private_data _U_, b
         while (lf != NULL)
         {
             ui_deprecated_data_t* data = (ui_deprecated_data_t*)wmem_list_frame_data(lf);
-            pref = data->deprecated_cb(data->module, pref_name);
+            pref = data->deprecated_cb(data->module, pref_name, private_data);
             if (pref != NULL)
             {
                 /* Found preference */

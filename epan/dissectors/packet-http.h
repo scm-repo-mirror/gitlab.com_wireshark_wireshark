@@ -75,6 +75,8 @@ typedef struct _http_upgrade_info_t {
 	uint8_t     http_version;
 	/** Direction of the message */
 	bool	    from_server;
+	/** Dissector data for given bidirectional stream */
+	void       *dissector_data;
 } http_upgrade_info_t;
 
 /** Conversation data of a HTTP connection. */

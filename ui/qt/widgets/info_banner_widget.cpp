@@ -26,6 +26,8 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+#include <epan/prefs.h>
+
 #include <algorithm>
 #include <random>
 
@@ -365,7 +367,7 @@ void InfoBannerWidget::applySlideFilter()
     if (current_slide_ >= slides_.size()) {
         current_slide_ = 0;
     }
-    setVisible(!slides_.isEmpty());
+    setVisible(prefs.gui_welcome_page_sidebar_tips_visible && !slides_.isEmpty());
     update();
 }
 

@@ -194,6 +194,7 @@ void WelcomePage::setReleaseLabel()
 void WelcomePage::appInitialized()
 {
     setReleaseLabel();
+    applySidebarPreferences();
 
 #ifdef HAVE_LIBPCAP
     welcome_ui_->captureSectionFilterComboBox->lineEdit()->setText(global_capture_opts.default_options.cfilter);
@@ -207,23 +208,17 @@ void WelcomePage::appInitialized()
 
     splash_overlay_->fadeOut();
     splash_overlay_ = NULL;
-
-    applySidebarPreferences();
 }
 
 void WelcomePage::applySidebarPreferences()
 {
-    welcome_ui_->learnSectionCard->setVisible(prefs.gui_welcome_page_sidebar_learn_visible);
-
     welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerEvents, prefs.gui_welcome_page_sidebar_tips_events);
     welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, prefs.gui_welcome_page_sidebar_tips_sponsorship);
     welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, prefs.gui_welcome_page_sidebar_tips_tips);
-
     welcome_ui_->tipsSectionCard->setAutoAdvanceInterval(prefs.gui_welcome_page_sidebar_tips_interval);
+    welcome_ui_->tipsSectionCard->setVisible(prefs.gui_welcome_page_sidebar_tips_visible);
 
-    if (!prefs.gui_welcome_page_sidebar_tips_visible) {
-        welcome_ui_->tipsSectionCard->setVisible(false);
-    }
+    welcome_ui_->learnSectionCard->setVisible(prefs.gui_welcome_page_sidebar_learn_visible);
 }
 
 #ifdef HAVE_LIBPCAP
@@ -329,11 +324,11 @@ void WelcomePage::updateSidebarLayout()
     if (available <= 0)
         return;
 
-    // Sidebar content: InfoBanner + spacing(16) + LearnCard + spacing(16) + spacer
-    // Full:   360 + 16 + 240 + 16 = 632
-    // Medium: 360 + 16 + 112 + 16 = 504
-    const int kFullNeeded = 632;
-    const int kMediumNeeded = 504;
+    // Sidebar content: InfoBanner + spacing(16) + LearnCard (expands to fill)
+    // Full:   360 + 16 + 240 = 616
+    // Medium: 360 + 16 + 112 = 488
+    const int kFullNeeded = 616;
+    const int kMediumNeeded = 488;
 
     if (available >= kFullNeeded) {
         welcome_ui_->learnSectionCard->setLinksCollapsed(false);

@@ -126,6 +126,8 @@ void LearnCardWidget::setupLinks()
 
     compact_link_container_->setVisible(false);
     main_layout_->addWidget(compact_link_container_);
+
+    main_layout_->addStretch(1);
 }
 
 void LearnCardWidget::setupActionButtons()

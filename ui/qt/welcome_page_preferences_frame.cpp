@@ -59,6 +59,7 @@ void WelcomePagePreferencesFrame::on_learnVisibleCheckBox_toggled(bool checked)
 void WelcomePagePreferencesFrame::on_tipsVisibleCheckBox_toggled(bool checked)
 {
     prefs_set_bool_value(pref_tips_visible_, checked, pref_stashed);
+    ui->tipsSlidesSectionLayout->setEnabled(checked);
     updateTipsSubCheckboxes();
 }
 

@@ -10,8 +10,6 @@
 #ifndef WELCOME_PAGE_PREFERENCES_FRAME_H
 #define WELCOME_PAGE_PREFERENCES_FRAME_H
 
-#include <epan/prefs.h>
-
 #include <QFrame>
 #include <QAbstractButton>
 
@@ -27,15 +25,17 @@ public:
     explicit WelcomePagePreferencesFrame(QWidget *parent = 0);
     ~WelcomePagePreferencesFrame();
 
+    void unstash();
+
 private:
     Ui::WelcomePagePreferencesFrame *ui;
 
-    pref_t *pref_learn_visible_;
-    pref_t *pref_tips_visible_;
-    pref_t *pref_tips_events_;
-    pref_t *pref_tips_sponsorship_;
-    pref_t *pref_tips_tips_;
-    pref_t *pref_tips_interval_;
+    bool stashed_learn_visible_;
+    bool stashed_tips_visible_;
+    bool stashed_tips_events_;
+    bool stashed_tips_sponsorship_;
+    bool stashed_tips_tips_;
+    unsigned stashed_tips_interval_;
 
     void updateTipsSubCheckboxes();
 

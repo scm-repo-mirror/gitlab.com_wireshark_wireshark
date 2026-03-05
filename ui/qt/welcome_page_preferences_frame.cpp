@@ -12,8 +12,7 @@
 #include "welcome_page_preferences_frame.h"
 #include <ui_welcome_page_preferences_frame.h>
 
-#include <epan/prefs-int.h>
-#include <ui/qt/models/pref_models.h>
+#include <ui/recent.h>
 
 WelcomePagePreferencesFrame::WelcomePagePreferencesFrame(QWidget *parent) :
     QFrame(parent),
@@ -21,19 +20,19 @@ WelcomePagePreferencesFrame::WelcomePagePreferencesFrame(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    pref_learn_visible_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_learn_visible);
-    pref_tips_visible_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_visible);
-    pref_tips_events_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_events);
-    pref_tips_sponsorship_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_sponsorship);
-    pref_tips_tips_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_tips);
-    pref_tips_interval_ = prefFromPrefPtr(&prefs.gui_welcome_page_sidebar_tips_interval);
+    stashed_learn_visible_ = recent.gui_welcome_page_sidebar_learn_visible;
+    stashed_tips_visible_ = recent.gui_welcome_page_sidebar_tips_visible;
+    stashed_tips_events_ = recent.gui_welcome_page_sidebar_tips_events;
+    stashed_tips_sponsorship_ = recent.gui_welcome_page_sidebar_tips_sponsorship;
+    stashed_tips_tips_ = recent.gui_welcome_page_sidebar_tips_tips;
+    stashed_tips_interval_ = recent.gui_welcome_page_sidebar_tips_interval;
 
-    ui->learnVisibleCheckBox->setChecked(prefs_get_bool_value(pref_learn_visible_, pref_stashed));
-    ui->tipsVisibleCheckBox->setChecked(prefs_get_bool_value(pref_tips_visible_, pref_stashed));
-    ui->tipsEventsCheckBox->setChecked(prefs_get_bool_value(pref_tips_events_, pref_stashed));
-    ui->tipsSponsorshipCheckBox->setChecked(prefs_get_bool_value(pref_tips_sponsorship_, pref_stashed));
-    ui->tipsTipsCheckBox->setChecked(prefs_get_bool_value(pref_tips_tips_, pref_stashed));
-    ui->tipsIntervalSpinBox->setValue(prefs_get_uint_value(pref_tips_interval_, pref_stashed));
+    ui->learnVisibleCheckBox->setChecked(stashed_learn_visible_);
+    ui->tipsVisibleCheckBox->setChecked(stashed_tips_visible_);
+    ui->tipsEventsCheckBox->setChecked(stashed_tips_events_);
+    ui->tipsSponsorshipCheckBox->setChecked(stashed_tips_sponsorship_);
+    ui->tipsTipsCheckBox->setChecked(stashed_tips_tips_);
+    ui->tipsIntervalSpinBox->setValue(static_cast<int>(stashed_tips_interval_));
 
     updateTipsSubCheckboxes();
 }
@@ -41,6 +40,16 @@ WelcomePagePreferencesFrame::WelcomePagePreferencesFrame(QWidget *parent) :
 WelcomePagePreferencesFrame::~WelcomePagePreferencesFrame()
 {
     delete ui;
+}
+
+void WelcomePagePreferencesFrame::unstash()
+{
+    recent.gui_welcome_page_sidebar_learn_visible = stashed_learn_visible_;
+    recent.gui_welcome_page_sidebar_tips_visible = stashed_tips_visible_;
+    recent.gui_welcome_page_sidebar_tips_events = stashed_tips_events_;
+    recent.gui_welcome_page_sidebar_tips_sponsorship = stashed_tips_sponsorship_;
+    recent.gui_welcome_page_sidebar_tips_tips = stashed_tips_tips_;
+    recent.gui_welcome_page_sidebar_tips_interval = stashed_tips_interval_;
 }
 
 void WelcomePagePreferencesFrame::updateTipsSubCheckboxes()
@@ -53,51 +62,51 @@ void WelcomePagePreferencesFrame::updateTipsSubCheckboxes()
 
 void WelcomePagePreferencesFrame::on_learnVisibleCheckBox_toggled(bool checked)
 {
-    prefs_set_bool_value(pref_learn_visible_, checked, pref_stashed);
+    stashed_learn_visible_ = checked;
 }
 
 void WelcomePagePreferencesFrame::on_tipsVisibleCheckBox_toggled(bool checked)
 {
-    prefs_set_bool_value(pref_tips_visible_, checked, pref_stashed);
+    stashed_tips_visible_ = checked;
     ui->tipsSlidesSectionLayout->setEnabled(checked);
     updateTipsSubCheckboxes();
 }
 
 void WelcomePagePreferencesFrame::on_tipsEventsCheckBox_toggled(bool checked)
 {
-    prefs_set_bool_value(pref_tips_events_, checked, pref_stashed);
+    stashed_tips_events_ = checked;
 }
 
 void WelcomePagePreferencesFrame::on_tipsSponsorshipCheckBox_toggled(bool checked)
 {
-    prefs_set_bool_value(pref_tips_sponsorship_, checked, pref_stashed);
+    stashed_tips_sponsorship_ = checked;
 }
 
 void WelcomePagePreferencesFrame::on_tipsTipsCheckBox_toggled(bool checked)
 {
-    prefs_set_bool_value(pref_tips_tips_, checked, pref_stashed);
+    stashed_tips_tips_ = checked;
 }
 
 void WelcomePagePreferencesFrame::on_tipsIntervalSpinBox_valueChanged(int value)
 {
-    prefs_set_uint_value(pref_tips_interval_, static_cast<unsigned>(value), pref_stashed);
+    stashed_tips_interval_ = static_cast<unsigned>(value);
 }
 
 void WelcomePagePreferencesFrame::on_restoreButtonBox_clicked(QAbstractButton *)
 {
-    reset_stashed_pref(pref_learn_visible_);
-    reset_stashed_pref(pref_tips_visible_);
-    reset_stashed_pref(pref_tips_events_);
-    reset_stashed_pref(pref_tips_sponsorship_);
-    reset_stashed_pref(pref_tips_tips_);
-    reset_stashed_pref(pref_tips_interval_);
+    stashed_learn_visible_ = true;
+    stashed_tips_visible_ = true;
+    stashed_tips_events_ = true;
+    stashed_tips_sponsorship_ = true;
+    stashed_tips_tips_ = true;
+    stashed_tips_interval_ = 8;
 
-    ui->learnVisibleCheckBox->setChecked(prefs_get_bool_value(pref_learn_visible_, pref_stashed));
-    ui->tipsVisibleCheckBox->setChecked(prefs_get_bool_value(pref_tips_visible_, pref_stashed));
-    ui->tipsEventsCheckBox->setChecked(prefs_get_bool_value(pref_tips_events_, pref_stashed));
-    ui->tipsSponsorshipCheckBox->setChecked(prefs_get_bool_value(pref_tips_sponsorship_, pref_stashed));
-    ui->tipsTipsCheckBox->setChecked(prefs_get_bool_value(pref_tips_tips_, pref_stashed));
-    ui->tipsIntervalSpinBox->setValue(prefs_get_uint_value(pref_tips_interval_, pref_stashed));
+    ui->learnVisibleCheckBox->setChecked(stashed_learn_visible_);
+    ui->tipsVisibleCheckBox->setChecked(stashed_tips_visible_);
+    ui->tipsEventsCheckBox->setChecked(stashed_tips_events_);
+    ui->tipsSponsorshipCheckBox->setChecked(stashed_tips_sponsorship_);
+    ui->tipsTipsCheckBox->setChecked(stashed_tips_tips_);
+    ui->tipsIntervalSpinBox->setValue(static_cast<int>(stashed_tips_interval_));
 
     updateTipsSubCheckboxes();
 }

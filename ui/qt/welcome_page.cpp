@@ -12,6 +12,7 @@
 #include <epan/prefs.h>
 
 #include "ui/capture_globals.h"
+#include "ui/recent.h"
 #include "ui/urls.h"
 
 #include <app/application_flavor.h>
@@ -212,13 +213,13 @@ void WelcomePage::appInitialized()
 
 void WelcomePage::applySidebarPreferences()
 {
-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerEvents, prefs.gui_welcome_page_sidebar_tips_events);
-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, prefs.gui_welcome_page_sidebar_tips_sponsorship);
-    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, prefs.gui_welcome_page_sidebar_tips_tips);
-    welcome_ui_->tipsSectionCard->setAutoAdvanceInterval(prefs.gui_welcome_page_sidebar_tips_interval);
-    welcome_ui_->tipsSectionCard->setVisible(prefs.gui_welcome_page_sidebar_tips_visible);
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerEvents, recent.gui_welcome_page_sidebar_tips_events);
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerSponsorship, recent.gui_welcome_page_sidebar_tips_sponsorship);
+    welcome_ui_->tipsSectionCard->setSlideTypeVisible(BannerTips, recent.gui_welcome_page_sidebar_tips_tips);
+    welcome_ui_->tipsSectionCard->setAutoAdvanceInterval(recent.gui_welcome_page_sidebar_tips_interval);
+    welcome_ui_->tipsSectionCard->setVisible(recent.gui_welcome_page_sidebar_tips_visible);
 
-    welcome_ui_->learnSectionCard->setVisible(prefs.gui_welcome_page_sidebar_learn_visible);
+    welcome_ui_->learnSectionCard->setVisible(recent.gui_welcome_page_sidebar_learn_visible);
 }
 
 #ifdef HAVE_LIBPCAP

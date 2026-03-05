@@ -401,6 +401,7 @@ void PreferencesDialog::apply()
     }
 
     pd_ui_->columnFrame->unstash();
+    pd_ui_->welcomePageFrame->unstash();
     pd_ui_->filterExpressonsFrame->acceptChanges();
     pd_ui_->expertFrame->acceptChanges();
 #ifdef HAVE_LIBGNUTLS
@@ -456,9 +457,9 @@ void PreferencesDialog::apply()
         mainApp->emitAppSignal(MainApplication::PacketDissectionChanged);
     }
 
-    if (redissect_flags) {
-        mainApp->emitAppSignal(MainApplication::PreferencesChanged);
-    }
+    write_profile_recent();
+
+    mainApp->emitAppSignal(MainApplication::PreferencesChanged);
 
     if (redissect_flags & PREF_EFFECT_GUI_LAYOUT) {
         mainApp->emitAppSignal(MainApplication::RecentPreferencesRead);

@@ -3215,8 +3215,7 @@ static void
 prefs_register_modules(void)
 {
     module_t *printing, *capture_module, *console_module,
-        *gui_layout_module, *gui_font_module,
-        *gui_welcome_page_module;
+        *gui_layout_module, *gui_font_module;
     module_t *extcap_module;
     unsigned int layout_gui_flags;
     struct pref_custom_cbs custom_cbs;
@@ -3607,43 +3606,6 @@ prefs_register_modules(void)
                                    "Show recent files on the welcome page",
                                    "This will enable or disable the 'Open' list on the welcome page.",
                                    &prefs.gui_welcome_page_show_recent);
-
-    /* User Interface : Welcome Page */
-    gui_welcome_page_module = prefs_register_subtree(gui_module, prefs_modules,
-        "Welcome Page", "Welcome Page", NULL);
-    prefs_set_module_effect_flags(gui_welcome_page_module,
-        (prefs_get_module_effect_flags(gui_welcome_page_module) | PREF_EFFECT_GUI_LAYOUT) & ~PREF_EFFECT_DISSECTION);
-
-    prefs_register_bool_preference(gui_welcome_page_module, "sidebar.learn_visible",
-                                   "Show Learn section in sidebar",
-                                   "Show or hide the Learn card in the welcome page sidebar.",
-                                   &prefs.gui_welcome_page_sidebar_learn_visible);
-
-    prefs_register_bool_preference(gui_welcome_page_module, "sidebar.tips_visible",
-                                   "Show Tips section in sidebar",
-                                   "Show or hide the Tips/Events carousel in the welcome page sidebar.",
-                                   &prefs.gui_welcome_page_sidebar_tips_visible);
-
-    prefs_register_bool_preference(gui_welcome_page_module, "sidebar.tips_events",
-                                   "Show event slides",
-                                   "Show event slides (e.g. SharkFest) in the Tips carousel.",
-                                   &prefs.gui_welcome_page_sidebar_tips_events);
-
-    prefs_register_bool_preference(gui_welcome_page_module, "sidebar.tips_sponsorship",
-                                   "Show sponsorship slides",
-                                   "Show sponsorship slides in the Tips carousel.",
-                                   &prefs.gui_welcome_page_sidebar_tips_sponsorship);
-
-    prefs_register_bool_preference(gui_welcome_page_module, "sidebar.tips_tips",
-                                   "Show tip-of-the-day slides",
-                                   "Show tip-of-the-day slides in the Tips carousel.",
-                                   &prefs.gui_welcome_page_sidebar_tips_tips);
-
-    prefs_register_uint_preference(gui_module, "welcome_page.tips_interval",
-                                   "Slide auto-advance interval",
-                                   "Number of seconds between automatic slide transitions on the Welcome Page.",
-                                   10,
-                                   &prefs.gui_welcome_page_sidebar_tips_interval);
 
     /* User Interface : Layout */
     gui_layout_module = prefs_register_subtree(gui_module, prefs_modules, "Layout", "Layout", gui_layout_callback);
@@ -4470,12 +4432,6 @@ prefs_set_global_defaults(wmem_allocator_t* pref_scope, const char** col_fmt, in
     prefs.gui_start_title            = wmem_strdup(pref_scope, "The World's Most Popular Network Protocol Analyzer");
     prefs.gui_version_placement      = version_both;
     prefs.gui_welcome_page_show_recent = true;
-    prefs.gui_welcome_page_sidebar_learn_visible = true;
-    prefs.gui_welcome_page_sidebar_tips_visible = true;
-    prefs.gui_welcome_page_sidebar_tips_events = true;
-    prefs.gui_welcome_page_sidebar_tips_sponsorship = true;
-    prefs.gui_welcome_page_sidebar_tips_tips = true;
-    prefs.gui_welcome_page_sidebar_tips_interval = 8;
     prefs.gui_layout_type            = layout_type_2;
     prefs.gui_layout_content_1       = layout_pane_content_plist;
     prefs.gui_layout_content_2       = layout_pane_content_pdetails;

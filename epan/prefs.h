@@ -213,12 +213,6 @@ typedef struct _e_prefs {
   unsigned     gui_max_tree_items;
   unsigned     gui_max_tree_depth;
   bool         gui_welcome_page_show_recent;
-  bool         gui_welcome_page_sidebar_learn_visible;
-  bool         gui_welcome_page_sidebar_tips_visible;
-  bool         gui_welcome_page_sidebar_tips_events;
-  bool         gui_welcome_page_sidebar_tips_sponsorship;
-  bool         gui_welcome_page_sidebar_tips_tips;
-  unsigned     gui_welcome_page_sidebar_tips_interval;
   layout_type_e gui_layout_type;
   layout_pane_content_e gui_layout_content_1;
   layout_pane_content_e gui_layout_content_2;

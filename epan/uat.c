@@ -918,7 +918,7 @@ bool uat_fld_chk_range(void* u1 _U_, const char* strptr, unsigned len, const voi
     }
 
     g_free(str);
-    wmem_free(NULL, r);
+    ws_free(r);
     return ret_value;
 }
 

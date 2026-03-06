@@ -248,7 +248,7 @@ public:
         } else {
             char *str = format_text(NULL, (const char *)wlan_hdr->stats.ssid, wlan_hdr->stats.ssid_len);
             ssid_text = str;
-            wmem_free(NULL, str);
+            ws_free(str);
         }
 
         setText(col_ssid_, ssid_text);
@@ -321,7 +321,7 @@ public:
             ssid_ = QByteArray::fromRawData((const char *)wlan_hdr->stats.ssid, wlan_hdr->stats.ssid_len);
             str = format_text(NULL, (const char *)wlan_hdr->stats.ssid, wlan_hdr->stats.ssid_len);
             setText(col_ssid_, str);
-            wmem_free(NULL, str);
+            ws_free(str);
             is_ssid_match = true;
         }
 

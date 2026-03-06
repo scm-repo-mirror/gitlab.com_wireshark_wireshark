@@ -804,7 +804,7 @@ lowpan_context_insert(uint8_t cid, uint16_t pan, uint8_t plen, ws_in6_addr *pref
 static void
 lowpan_context_free(void *data)
 {
-    wmem_free(NULL, data);
+    ws_free(data);
 } /* lowpan_context_free */
 
 /*FUNCTION:------------------------------------------------------

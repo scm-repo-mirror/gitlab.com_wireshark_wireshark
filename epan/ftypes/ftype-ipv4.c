@@ -56,12 +56,12 @@ val_from_literal(fvalue_t *fv, const char *s, bool allow_partial_value _U_, char
 			    addr_str);
 		}
 		if (addr_str_to_free)
-			wmem_free(NULL, addr_str_to_free);
+			ws_free(addr_str_to_free);
 		return false;
 	}
 
 	if (addr_str_to_free)
-		wmem_free(NULL, addr_str_to_free);
+		ws_free(addr_str_to_free);
 	fv->value.ipv4.addr = g_ntohl(addr);
 
 	/* If CIDR, get netmask bits. */

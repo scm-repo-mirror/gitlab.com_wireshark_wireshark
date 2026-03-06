@@ -51,7 +51,7 @@ wmem_simple_free(void *private_data, void *ptr)
 
     allocator = (wmem_simple_allocator_t*) private_data;
 
-    wmem_free(NULL, ptr);
+    ws_free(ptr);
     allocator->count--;
 
     for (i=allocator->count; i>=0; i--) {
@@ -94,7 +94,7 @@ wmem_simple_free_all(void *private_data)
     allocator = (wmem_simple_allocator_t*) private_data;
 
     for (i = 0; i<allocator->count; i++) {
-        wmem_free(NULL, allocator->ptrs[i]);
+        ws_free(allocator->ptrs[i]);
     }
     allocator->count = 0;
 }
@@ -112,8 +112,8 @@ wmem_simple_allocator_cleanup(void *private_data)
 
     allocator = (wmem_simple_allocator_t*) private_data;
 
-    wmem_free(NULL, allocator->ptrs);
-    wmem_free(NULL, allocator);
+    ws_free(allocator->ptrs);
+    ws_free(allocator);
 }
 
 void

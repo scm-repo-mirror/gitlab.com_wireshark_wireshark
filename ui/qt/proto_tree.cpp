@@ -873,7 +873,7 @@ bool ProtoTree::eventFilter(QObject * obj, QEvent * event)
                 epan_dissect_t *edt = cap_file_ ? cap_file_->edt : edt_;
                 char *field_filter = proto_construct_match_selected_string(finfo.fieldInfo(), edt);
                 QString filter(field_filter);
-                wmem_free(NULL, field_filter);
+                ws_free(field_filter);
 
                 if (filter.length() > 0)
                 {

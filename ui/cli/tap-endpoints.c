@@ -75,12 +75,12 @@ endpoints_draw(void *arg)
 					printf("%-20s      %5s",
 						conversation_str,
 						port_str);
-					wmem_free(NULL, port_str);
+					ws_free(port_str);
 				} else {
 					printf("%-20s",
 						conversation_str);
 				}
-				wmem_free(NULL, conversation_str);
+				ws_free(conversation_str);
 
 				if (!prefs.conv_machine_readable) {
 					char *rx_bytes, *tx_bytes, *total_bytes;
@@ -94,9 +94,9 @@ endpoints_draw(void *arg)
 						total_bytes,
 						endpoint->tx_frames, tx_bytes,
 						endpoint->rx_frames, rx_bytes);
-					wmem_free(NULL, rx_bytes);
-					wmem_free(NULL, tx_bytes);
-					wmem_free(NULL, total_bytes);
+					ws_free(rx_bytes);
+					ws_free(tx_bytes);
+					ws_free(total_bytes);
 				} else {
 					printf("     %8" PRIu64 "   %9" PRIu64
 						"    %8" PRIu64 "      %9" PRIu64

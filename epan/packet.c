@@ -1494,7 +1494,7 @@ void dissector_add_uint_with_preference(const char *name, const uint32_t pattern
 
 	range_str = wmem_strdup_printf(NULL, "%d", pattern);
 	dissector_add_range_preference(name, handle, range_str);
-	wmem_free(NULL, range_str);
+	ws_free(range_str);
 	dissector_add_uint(name, pattern, handle);
 }
 

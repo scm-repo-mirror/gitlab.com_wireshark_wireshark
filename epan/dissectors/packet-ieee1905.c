@@ -9665,7 +9665,7 @@ ieee1905_fragment_hash(const void *k)
     hash_buf[src_len + dst_len] = key->frag_id;
     memcpy(&hash_buf[src_len + dst_len + sizeof(uint8_t)], &key->vlan_id, sizeof(uint32_t));
     hash_val = wmem_strong_hash((const uint8_t *)hash_buf, hash_buf_len);
-    wmem_free(NULL, hash_buf);
+    ws_free(hash_buf);
     return hash_val;
 }
 

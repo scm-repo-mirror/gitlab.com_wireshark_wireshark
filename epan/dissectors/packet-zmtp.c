@@ -172,11 +172,11 @@ zmtp_tcp_protocols_update_cb(void *r, char **err)
     empty = range_empty(NULL);
     if (ranges_are_equal(rec->tcp_port_range, empty)) {
         *err = g_strdup("Must specify TCP port(s) (like 8000 or 8000,8008-8088)");
-        wmem_free(NULL, empty);
+        ws_free(empty);
         return false;
     }
 
-    wmem_free(NULL, empty);
+    ws_free(empty);
     return true;
 }
 
@@ -185,7 +185,7 @@ zmtp_tcp_protocols_free_cb(void*r)
 {
     zmtp_tcp_protocol_t* rec = (zmtp_tcp_protocol_t*)r;
 
-    wmem_free(NULL, rec->tcp_port_range);
+    ws_free(rec->tcp_port_range);
     g_free(rec->protocol);
 }
 

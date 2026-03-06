@@ -2108,7 +2108,7 @@ sharkd_session_process_tap_flow_cb(void *tapdata)
 
         addr_str = address_to_display(NULL, &(graph_analysis->nodes[i]));
         sharkd_json_value_string(NULL, addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
     }
     sharkd_json_array_close();
 
@@ -2519,8 +2519,8 @@ sharkd_session_process_tap_conv_cb(void *arg)
                 sharkd_json_value_string("sport", (src_port = get_conversation_port(NULL, iui->src_port, iui->ctype, iu->resolve_port)));
                 sharkd_json_value_string("dport", (dst_port = get_conversation_port(NULL, iui->dst_port, iui->ctype, iu->resolve_port)));
 
-                wmem_free(NULL, src_port);
-                wmem_free(NULL, dst_port);
+                ws_free(src_port);
+                ws_free(dst_port);
             }
 
             sharkd_json_value_anyf("rxf", "%" PRIu64, iui->rx_frames);
@@ -2539,8 +2539,8 @@ sharkd_session_process_tap_conv_cb(void *arg)
                 g_free(filter_str);
             }
 
-            wmem_free(NULL, src_addr);
-            wmem_free(NULL, dst_addr);
+            ws_free(src_addr);
+            ws_free(dst_addr);
 
             if (sharkd_session_geoip_addr(&(iui->src_address), "1"))
                 with_geoip = 1;
@@ -2566,7 +2566,7 @@ sharkd_session_process_tap_conv_cb(void *arg)
             {
                 sharkd_json_value_string("port", (port_str = get_endpoint_port(NULL, endpoint, iu->resolve_port)));
 
-                wmem_free(NULL, port_str);
+                ws_free(port_str);
             }
 
             sharkd_json_value_anyf("rxf", "%" PRIu64, endpoint->rx_frames);
@@ -2582,7 +2582,7 @@ sharkd_session_process_tap_conv_cb(void *arg)
                 g_free(filter_str);
             }
 
-            wmem_free(NULL, host_str);
+            ws_free(host_str);
 
             if (sharkd_session_geoip_addr(&(endpoint->myaddress), ""))
                 with_geoip = 1;
@@ -3223,11 +3223,11 @@ sharkd_session_process_tap_multicast_cb(void *arg)
         {
             addr_str = address_to_display(NULL, &stream_info->src_addr);
             sharkd_json_value_string("saddr", addr_str);
-            wmem_free(NULL, addr_str);
+            ws_free(addr_str);
             sharkd_json_value_anyf("sport", "%u", stream_info->src_port);
             addr_str = address_to_display(NULL, &stream_info->dest_addr);
             sharkd_json_value_string("daddr", addr_str);
-            wmem_free(NULL, addr_str);
+            ws_free(addr_str);
             sharkd_json_value_anyf("dport", "%u", stream_info->dest_port);
             sharkd_json_object_open("packets");
             {
@@ -3307,7 +3307,7 @@ sharkd_session_process_tap_voip_calls_cb(void *arg)
         sharkd_json_value_anyf("stop_time", "%.6f", nstime_to_sec(&(call_info_->stop_rel_ts)));
         addr_str = address_to_display(NULL, &(call_info_->initial_speaker));
         sharkd_json_value_string("initial_speaker", addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
         sharkd_json_value_string("from", call_info_->from_identity);
         sharkd_json_value_string("to", call_info_->to_identity);
         sharkd_json_value_string("protocol", ((call_info_->protocol == VOIP_COMMON) && call_info_->protocol_name) ?
@@ -3381,11 +3381,11 @@ sharkd_session_process_tap_voip_convs_cb(void *arg)
         sharkd_json_value_string("time", sai->time_str);
         addr_str = address_to_display(NULL, &(sai->dst_addr));
         sharkd_json_value_string("dst_addr", addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
         sharkd_json_value_anyf("dst_port", "%d", sai->port_dst);
         addr_str = address_to_display(NULL, &(sai->src_addr));
         sharkd_json_value_string("src_addr", addr_str);
-        wmem_free(NULL, addr_str);
+        ws_free(addr_str);
         sharkd_json_value_anyf("src_port", "%d", sai->port_src);
         sharkd_json_value_string("label", sai->frame_label);
         sharkd_json_value_string("comment", sai->comment);
@@ -4165,7 +4165,7 @@ sharkd_session_process_follow(char *buf, const jsmntok_t *tokens, int count)
 
     port = get_follow_port_to_display(follower)(NULL, follow_info->server_port);
     sharkd_json_value_string("sport", port);
-    wmem_free(NULL, port);
+    ws_free(port);
 
     sharkd_json_value_anyf("sbytes", "%u", follow_info->bytes_written[0]);
 
@@ -4175,7 +4175,7 @@ sharkd_session_process_follow(char *buf, const jsmntok_t *tokens, int count)
 
     port = get_follow_port_to_display(follower)(NULL, follow_info->client_port);
     sharkd_json_value_string("cport", port);
-    wmem_free(NULL, port);
+    ws_free(port);
 
     sharkd_json_value_anyf("cbytes", "%u", follow_info->bytes_written[1]);
 
@@ -4280,14 +4280,14 @@ sharkd_session_process_frame_cb_tree(const char *key, epan_dissect_t *edt, proto
 
                 sharkd_json_value_string("t", "url");
                 sharkd_json_value_string("url", url);
-                wmem_free(NULL, url);
+                ws_free(url);
             }
 
             filter = proto_construct_match_selected_string(finfo, edt);
             if (filter)
             {
                 sharkd_json_value_string("f", filter);
-                wmem_free(NULL, filter);
+                ws_free(filter);
             }
 
             if (finfo->hfinfo->abbrev)
@@ -4521,7 +4521,7 @@ sharkd_session_process_frame_cb(epan_dissect_t *edt, proto_tree *tree, struct ep
                 char *src_description = get_data_source_description(src);
 
                 sharkd_json_value_string("name", src_description);
-                wmem_free(NULL, src_description);
+                ws_free(src_description);
             }
 
             tvb = get_data_source_tvb(src);
@@ -5533,7 +5533,7 @@ sharkd_session_process_dumpconf_cb(pref_t *pref, void *d)
                 {
                     char *range_str = range_convert_range(NULL, prefs_get_range_value_real(pref, pref_current));
                     sharkd_json_value_string("r", range_str);
-                    wmem_free(NULL, range_str);
+                    ws_free(range_str);
                     break;
                 }
 

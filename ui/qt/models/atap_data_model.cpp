@@ -432,14 +432,14 @@ QVariant EndpointDataModel::data(const QModelIndex &idx, int role) const
         case ENDP_COLUMN_ADDR: {
             char* addr_str = get_conversation_address(NULL, &item->myaddress, _resolveNames);
             QString q_addr_str(addr_str);
-            wmem_free(NULL, addr_str);
+            ws_free(addr_str);
             return q_addr_str;
         }
         case ENDP_COLUMN_PORT:
             if (_resolveNames) {
                 char* port_str = get_endpoint_port(NULL, item, _resolveNames);
                 QString q_port_str(port_str);
-                wmem_free(NULL, port_str);
+                ws_free(port_str);
                 return q_port_str;
             } else {
                 return quint32(item->port);
@@ -715,14 +715,14 @@ QVariant ConversationDataModel::data(const QModelIndex &idx, int role) const
             {
             char* addr_str = get_conversation_address(NULL, &conv_item->src_address, _resolveNames);
             QString q_addr_str(addr_str);
-            wmem_free(NULL, addr_str);
+            ws_free(addr_str);
             return q_addr_str;
             }
         case CONV_COLUMN_SRC_PORT:
             if (_resolveNames) {
                 char* port_str = get_conversation_port(NULL, conv_item->src_port, conv_item->ctype, _resolveNames);
                 QString q_port_str(port_str);
-                wmem_free(NULL, port_str);
+                ws_free(port_str);
                 return q_port_str;
             } else {
                 return quint32(conv_item->src_port);
@@ -731,14 +731,14 @@ QVariant ConversationDataModel::data(const QModelIndex &idx, int role) const
             {
             char* addr_str = get_conversation_address(NULL, &conv_item->dst_address, _resolveNames);
             QString q_addr_str(addr_str);
-            wmem_free(NULL, addr_str);
+            ws_free(addr_str);
             return q_addr_str;
             }
         case CONV_COLUMN_DST_PORT:
             if (_resolveNames) {
                 char* port_str = get_conversation_port(NULL, conv_item->dst_port, conv_item->ctype, _resolveNames);
                 QString q_port_str(port_str);
-                wmem_free(NULL, port_str);
+                ws_free(port_str);
                 return q_port_str;
             } else {
                 return quint32(conv_item->dst_port);

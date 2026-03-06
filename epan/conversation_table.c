@@ -452,14 +452,14 @@ char *get_conversation_filter(conv_item_t *conv_item, conv_direction_e direction
         char *new_addr;
 
         new_addr = wmem_strdup_printf(NULL, "\"%s\"", src_addr);
-        wmem_free(NULL, src_addr);
+        ws_free(src_addr);
         src_addr = new_addr;
     }
     if (!(conv_item->ctype==CONVERSATION_IP) && (conv_item->dst_address.type == AT_STRINGZ || conv_item->dst_address.type == usb_address_type)) {
         char *new_addr;
 
         new_addr = wmem_strdup_printf(NULL, "\"%s\"", dst_addr);
-        wmem_free(NULL, dst_addr);
+        ws_free(dst_addr);
         dst_addr = new_addr;
     }
 
@@ -605,8 +605,8 @@ char *get_conversation_filter(conv_item_t *conv_item, conv_direction_e direction
     }
     g_free(sport);
     g_free(dport);
-    wmem_free(NULL, src_addr);
-    wmem_free(NULL, dst_addr);
+    ws_free(src_addr);
+    ws_free(dst_addr);
     return str;
 }
 
@@ -635,7 +635,7 @@ char *get_endpoint_filter(endpoint_item_t *endpoint_item)
         char *new_addr;
 
         new_addr = wmem_strdup_printf(NULL, "\"%s\"", src_addr);
-        wmem_free(NULL, src_addr);
+        ws_free(src_addr);
         src_addr = new_addr;
     }
 
@@ -648,7 +648,7 @@ char *get_endpoint_filter(endpoint_item_t *endpoint_item)
                           sport?sport:"");
 
     g_free(sport);
-    wmem_free(NULL, src_addr);
+    ws_free(src_addr);
     return str;
 }
 

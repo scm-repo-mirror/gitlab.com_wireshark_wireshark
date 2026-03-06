@@ -499,7 +499,7 @@ ncpstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
     i = NCP_NCP_SRT_TABLE_INDEX;
     ncp_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
     init_srt_table_row(ncp_srt_table, request_val->ncp_rec->group, tmp_str);
-    wmem_free(NULL, tmp_str);
+    ws_free(tmp_str);
     add_srt_table_data(ncp_srt_table, request_val->ncp_rec->group, &request_val->req_frame_time, pinfo);
     /* By NCP number without subfunction*/
     if (request_val->ncp_rec->subfunc==0) {
@@ -632,7 +632,7 @@ ncpstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
         ncp_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
         init_srt_table_row(ncp_srt_table, (request_val->nds_request_verb), tmp_str);
         add_srt_table_data(ncp_srt_table, (request_val->nds_request_verb), &request_val->req_frame_time, pinfo);
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
     }
     if (request_val->ncp_rec->func==0x5c) {
         tmp_str = val_to_str(NULL, request_val->req_nds_flags, sss_verb_enum, "Unknown(%u)");
@@ -640,7 +640,7 @@ ncpstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
         ncp_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
         init_srt_table_row(ncp_srt_table, (request_val->req_nds_flags), tmp_str);
         add_srt_table_data(ncp_srt_table, (request_val->req_nds_flags), &request_val->req_frame_time, pinfo);
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
     }
     if (request_val->ncp_rec->func==0x5e) {
         tmp_str = val_to_str(NULL, request_val->req_nds_flags, nmas_subverb_enum, "Unknown(%u)");
@@ -648,7 +648,7 @@ ncpstat_packet(void *pss, packet_info *pinfo, epan_dissect_t *edt _U_, const voi
         ncp_srt_table = g_array_index(data->srt_array, srt_stat_table*, i);
         init_srt_table_row(ncp_srt_table, (request_val->req_nds_flags), tmp_str);
         add_srt_table_data(ncp_srt_table, (request_val->req_nds_flags), &request_val->req_frame_time, pinfo);
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
     }
     return TAP_PACKET_REDRAW;
 }

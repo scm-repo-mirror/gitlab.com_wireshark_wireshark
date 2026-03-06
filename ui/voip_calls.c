@@ -1011,7 +1011,7 @@ t38_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt, const 
         tmp_str1 = val_to_str(NULL, t38_info->t30ind_value, get_external_value_string("t38_T30_indicator_vals"), "Ukn (0x%02X)");
         frame_label = g_strdup(tmp_str1);
         comment = ws_strdup_printf("t38:t30 Ind:%s", tmp_str1);
-        wmem_free(NULL, tmp_str1);
+        ws_free(tmp_str1);
         line_style = 1;
     } else if (t38_info->type_msg == 1) {  /* 1=data */
         switch(t38_info->Data_Field_field_type_value) {
@@ -1025,7 +1025,7 @@ t38_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt, const 
                 frame_label = ws_strdup_printf("%s %s",
                         tmp_str1,
                         t38_info->desc);
-                wmem_free(NULL, tmp_str1);
+                ws_free(tmp_str1);
 
                 tmp_str1 = val_to_str_ext(NULL, t38_info->t30_Facsimile_Control & 0x7F,
                             get_external_value_string_ext("t30_facsimile_control_field_vals_ext"),
@@ -1034,8 +1034,8 @@ t38_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt, const 
                             get_external_value_string("t38_T30_data_vals"),
                             "Ukn (0x%02X)");
                 comment      = ws_strdup_printf("t38:%s:HDLC:%s", tmp_str2, tmp_str1);
-                wmem_free(NULL, tmp_str1);
-                wmem_free(NULL, tmp_str2);
+                ws_free(tmp_str1);
+                ws_free(tmp_str2);
                 break;
             case 3: /* hdlc-fcs-BAD */
             case 5: /* hdlc-fcs-BAD-sig-end */
@@ -1044,7 +1044,7 @@ t38_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt, const 
                 comment    = ws_strdup_printf("WARNING: received t38:%s:HDLC:%s",
                         tmp_str1,
                         t38_info->Data_Field_field_type_value == 3 ? "fcs-BAD" : "fcs-BAD-sig-end");
-                wmem_free(NULL, tmp_str1);
+                ws_free(tmp_str1);
                 break;
             case 7: /* t4-non-ecm-sig-end */
                 duration = nstime_to_sec(&pinfo->rel_ts) - t38_info->time_first_t4_data;
@@ -1058,7 +1058,7 @@ t38_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt, const 
                         (uint16_t)conv_num, &(pinfo->src), &(pinfo->dst),
                         line_style, t38_info->frame_num_first_t4_data);
                 g_free(comment_fmt);
-                wmem_free(NULL, tmp_str1);
+                ws_free(tmp_str1);
                 break;
         }
     }
@@ -1901,7 +1901,7 @@ q931_calls_packet(void *tap_offset_ptr, packet_info *pinfo, epan_dissect_t *edt,
                 tapinfo->actrace_direction?&pstn_add:&(pinfo->src),
                 tapinfo->actrace_direction?&(pinfo->src):&pstn_add,
                 1 );
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
 
         g_free(comment);
         free_address(&pstn_add);
@@ -3284,7 +3284,7 @@ sccp_calls(voip_calls_tapinfo_t *tapinfo, packet_info *pinfo, epan_dissect_t *ed
     }
 
     add_to_graph(tapinfo, pinfo, edt, label, comment, callsinfo->call_num, &(pinfo->src), &(pinfo->dst), 1);
-    wmem_free(NULL, label);
+    ws_free(label);
 
     ++(tapinfo->npackets);
 

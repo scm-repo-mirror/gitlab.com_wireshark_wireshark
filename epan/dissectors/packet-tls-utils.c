@@ -4450,7 +4450,7 @@ tls13_hkdf_expand_label_context(int md, const StringInfo *secret,
 
     if (err) {
         ssl_debug_printf("%s failed  %d: %s\n", G_STRFUNC, md, gcry_strerror(err));
-        wmem_free(NULL, *out);
+        ws_free(*out);
         *out = NULL;
         return false;
     }
@@ -5252,10 +5252,10 @@ tls13_generate_keys(SslDecryptSession *ssl_session, const StringInfo *secret, bo
     success = true;
 
 end:
-    wmem_free(NULL, write_key);
-    wmem_free(NULL, write_iv);
+    ws_free(write_key);
+    ws_free(write_iv);
     if (sn_key)
-        wmem_free(NULL, sn_key);
+        ws_free(sn_key);
     return success;
 }
 /* (Pre-)master secrets calculations }}} */
@@ -6921,7 +6921,7 @@ tls13_key_update(SslDecryptSession *ssl, bool is_from_server)
                                                    hash_len);
         ssl_data_set(app_secret, new_secret, hash_len);
     }
-    wmem_free(NULL, new_secret);
+    ws_free(new_secret);
 }
 
 void
@@ -10025,10 +10025,10 @@ ssl_dissect_hnd_hello_ext_ech(ssl_common_dissect_t *hf, tvbuff_t *tvb, packet_in
             memset(ech_aad + offset - length - initial_offset, 0, length);
             if (gcry_cipher_authenticate(cipher, ech_aad, hello_length)) {
                 gcry_cipher_close(cipher);
-                wmem_free(NULL, ech_aad);
+                ws_free(ech_aad);
                 break;
             }
-            wmem_free(NULL, ech_aad);
+            ws_free(ech_aad);
             uint8_t *ech_decrypted_data = (uint8_t *)wmem_alloc(pinfo->pool, length - 16);
             if (gcry_cipher_decrypt(cipher, ech_decrypted_data, length - 16, payload, length - 16)) {
                 gcry_cipher_close(cipher);
@@ -11124,7 +11124,7 @@ ssl_dissect_hnd_srv_hello(ssl_common_dissect_t *hf, tvbuff_t *tvb,
                     memcpy(ssl->client_random.data, ssl->session.client_random.data, ssl->session.client_random.data_len);
                     ssl_print_data("Updated Client Random", ssl->client_random.data, 32);
                 }
-                wmem_free(NULL, ech_verify_out);
+                ws_free(ech_verify_out);
             }
             ssl->session.ech = true;
         }

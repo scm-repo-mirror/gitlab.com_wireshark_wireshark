@@ -193,7 +193,7 @@ wmem_block_fast_free_all(void *private_data)
 
     while (cur) {
         nxt  = cur->next;
-        wmem_free(NULL, cur);
+        ws_free(cur);
         cur = nxt;
     }
 
@@ -201,7 +201,7 @@ wmem_block_fast_free_all(void *private_data)
     cur_jum = allocator->jumbo_list;
     while (cur_jum) {
         nxt_jum  = cur_jum->next;
-        wmem_free(NULL, cur_jum);
+        ws_free(cur_jum);
         cur_jum = nxt_jum;
     }
     allocator->jumbo_list = NULL;
@@ -220,10 +220,10 @@ wmem_block_fast_allocator_cleanup(void *private_data)
 
     /* wmem guarantees that free_all() is called directly before this, so
      * simply free the first block */
-    wmem_free(NULL, allocator->block_list);
+    ws_free(allocator->block_list);
 
     /* then just free the allocator structs */
-    wmem_free(NULL, private_data);
+    ws_free(private_data);
 }
 
 void

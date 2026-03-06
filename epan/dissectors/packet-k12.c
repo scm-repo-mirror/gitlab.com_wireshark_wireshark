@@ -367,7 +367,7 @@ protos_chk_cb(void* r _U_, const char* p, unsigned len, const void* u1 _U_, cons
 
 	if (!num_protos) {
 		*err = g_strdup("No protocols given");
-		wmem_free(NULL, line);
+		ws_free(line);
 		g_strfreev(protos);
 		return false;
 	}
@@ -375,13 +375,13 @@ protos_chk_cb(void* r _U_, const char* p, unsigned len, const void* u1 _U_, cons
 	for (i = 0; i < num_protos; i++) {
 		if (!find_dissector(protos[i])) {
 			*err = ws_strdup_printf("Could not find dissector for: '%s'",protos[i]);
-			wmem_free(NULL, line);
+			ws_free(line);
 			g_strfreev(protos);
 			return false;
 		}
 	}
 
-	wmem_free(NULL, line);
+	ws_free(line);
 	g_strfreev(protos);
 	return true;
 }

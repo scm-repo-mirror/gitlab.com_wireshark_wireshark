@@ -366,7 +366,7 @@ void DataSourceTab::selectedFrameChanged(QList<int> frames)
             source = (struct data_source *)src_le->data;
             source_description = get_data_source_description(source);
             addTab(source_description, source);
-            wmem_free(NULL, source_description);
+            ws_free(source_description);
         }
         setVisible(!save_hidden);
     }

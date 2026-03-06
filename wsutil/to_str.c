@@ -677,7 +677,7 @@ eui64_to_str(wmem_allocator_t *scope, const uint64_t ad) {
 
 	tmp = bytes_to_hexstr_punct(buf, p_eui64, 8, ':');
 	*tmp = '\0'; /* NULL terminate */
-	wmem_free(NULL, p_eui64);
+	ws_free(p_eui64);
 	return buf;
 }
 

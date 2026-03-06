@@ -738,7 +738,7 @@ dfvm_dump(FILE *f, dfilter_t *df, uint16_t flags)
 	char *str = dfvm_dump_str(NULL, df, flags);
 	fputs(str, f);
 	fputc('\n', f);
-	wmem_free(NULL, str);
+	ws_free(str);
 }
 
 static int

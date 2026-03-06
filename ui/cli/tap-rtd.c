@@ -58,7 +58,7 @@ rtd_draw(void *arg)
 						get_average(&(rtd_data->stat_table.time_stats[0].rtd[i].tot), rtd_data->stat_table.time_stats[0].rtd[i].num),
 						rtd_data->stat_table.time_stats[0].rtd[i].min_num, rtd_data->stat_table.time_stats[0].rtd[i].max_num
 				);
-				wmem_free(NULL, tmp_str);
+				ws_free(tmp_str);
 			}
 		}
 	}
@@ -80,7 +80,7 @@ rtd_draw(void *arg)
 							rtd_data->stat_table.time_stats[i].rsp_dup_num,
 							rtd_data->stat_table.time_stats[i].rtd[j].num?((double)rtd_data->stat_table.time_stats[i].rsp_dup_num*100)/(double)rtd_data->stat_table.time_stats[i].rtd[j].num:0
 					);
-					wmem_free(NULL, tmp_str);
+					ws_free(tmp_str);
 				}
 			}
 		}

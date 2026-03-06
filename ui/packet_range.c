@@ -296,8 +296,8 @@ void packet_range_init(packet_range_t *range, capture_file *cf) {
 }
 
 void packet_range_cleanup(packet_range_t *range) {
-    wmem_free(NULL, range->user_range);
-    wmem_free(NULL, range->selection_range);
+    ws_free(range->user_range);
+    ws_free(range->selection_range);
     g_hash_table_destroy(range->marked_plus_depends);
     g_hash_table_destroy(range->displayed_marked_plus_depends);
     g_hash_table_destroy(range->mark_range_plus_depends);
@@ -487,7 +487,7 @@ void packet_range_convert_str(packet_range_t *range, const char *es)
     convert_ret_t ret;
 
     if (range->user_range != NULL)
-        wmem_free(NULL, range->user_range);
+        ws_free(range->user_range);
 
     ws_assert(range->cf != NULL);
 
@@ -518,7 +518,7 @@ void packet_range_convert_selection_str(packet_range_t *range, const char *es)
     convert_ret_t ret;
 
     if (range->selection_range != NULL)
-        wmem_free(NULL, range->selection_range);
+        ws_free(range->selection_range);
 
     ws_assert(range->cf != NULL);
 

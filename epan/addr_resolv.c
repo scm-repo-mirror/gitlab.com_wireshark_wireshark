@@ -754,7 +754,7 @@ c_ares_set_dns_servers(void)
 
         ares_set_servers_ports(ghba_chan, servers);
         ares_set_servers_ports(ghbn_chan, servers);
-        wmem_free(NULL, servers);
+        ws_free(servers);
     }
 }
 

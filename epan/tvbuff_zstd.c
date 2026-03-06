@@ -79,7 +79,7 @@ tvbuff_t *tvb_uncompress_zstd(tvbuff_t *tvb, const unsigned offset, unsigned com
     ok = true;
 end:
     g_free((void *)output.dst);
-    wmem_free(NULL, (void *)input.src);
+    ws_free((void *)input.src);
     ZSTD_freeDStream(zds);
     if (ok)
     {

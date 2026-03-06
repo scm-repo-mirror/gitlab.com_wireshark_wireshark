@@ -421,7 +421,7 @@ static bool peak_trc_read_packet_v1(wtap* wth, peak_trc_state_t* state, wtap_can
         {
             char* interface_name = wmem_strdup_printf(NULL, "interface%s", column_text);
             peak_msg->interface_id = wtap_socketcan_find_or_create_new_interface(wth, interface_name);
-            wmem_free(NULL, interface_name);
+            ws_free(interface_name);
             break;
         }
 
@@ -545,7 +545,7 @@ static bool peak_trc_read_packet_v2(wtap* wth, peak_trc_state_t* state, wtap_can
                 {
                     char* interface_name = wmem_strdup_printf(NULL, "interface%s", column_text);
                     peak_msg->interface_id = wtap_socketcan_find_or_create_new_interface(wth, interface_name);
-                    wmem_free(NULL, interface_name);
+                    ws_free(interface_name);
                     break;
                 }
                 case Col_Direction:

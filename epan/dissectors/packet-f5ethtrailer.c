@@ -776,7 +776,7 @@ f5eth_tmmdist_stats_tree_packet(
         increase_stat_node(st, st_str_tmm_flow_none, st_node_tmm_bytes, false, 0);
     }
 
-    wmem_free(NULL, tmm_stat_name);
+    ws_free(tmm_stat_name);
     return TAP_PACKET_REDRAW;
 } /* f5eth_tmmdist_stats_tree_packet() */
 
@@ -3631,12 +3631,12 @@ f5ethtrailer_cleanup(void)
 static void
 f5ethtrailer_prefs(void)
 {
-    wmem_free(NULL, info_format_in_only);
-    wmem_free(NULL, info_format_out_only);
-    wmem_free(NULL, info_format_in_slot);
-    wmem_free(NULL, info_format_out_slot);
-    wmem_free(NULL, info_format_in_noslot);
-    wmem_free(NULL, info_format_out_noslot);
+    ws_free(info_format_in_only);
+    ws_free(info_format_out_only);
+    ws_free(info_format_in_slot);
+    ws_free(info_format_out_slot);
+    ws_free(info_format_in_noslot);
+    ws_free(info_format_out_noslot);
 
     /* Set the set of format specifier strings to use based on whether or not one of the
      * brief preferences is chosen */

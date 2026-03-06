@@ -195,7 +195,7 @@ try_add_packet_field(lua_State *L, TreeItem tree_item, TvbRange tvbr, const int 
                                                     NULL, &ret, &len);
                 lua_pushstring(L, (const char*)ret);
                 lua_pushinteger(L, tvbr->offset + len);
-                wmem_free(NULL, (void*)ret);
+                ws_free((void*)ret);
             }
             break;
 

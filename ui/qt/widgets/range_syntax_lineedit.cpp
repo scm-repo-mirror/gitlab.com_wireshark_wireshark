@@ -36,7 +36,7 @@ void RangeSyntaxLineEdit::checkRange(QString range)
 
     if (ret == CVT_NO_ERROR) {
         setSyntaxState(SyntaxLineEdit::Valid);
-        wmem_free(NULL, newrange);
+        ws_free(newrange);
     } else {
         setSyntaxState(SyntaxLineEdit::Invalid);
     }

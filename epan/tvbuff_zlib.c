@@ -80,7 +80,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 	if (err != Z_OK) {
 		ZLIB_PREFIX(inflateEnd)(strm);
 		g_free(strm);
-		wmem_free(NULL, compr);
+		ws_free(compr);
 		g_free(strmbuf);
 		return NULL;
 	}
@@ -135,7 +135,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			if (uncompr != NULL) {
 				break;
 			} else {
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				return NULL;
 			}
 
@@ -165,7 +165,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			if (comprlen < 10 || *c != Z_DEFLATED) {
 				ZLIB_PREFIX(inflateEnd)(strm);
 				g_free(strm);
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				g_free(strmbuf);
 				return NULL;
 			}
@@ -224,7 +224,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			if ((unsigned)(c - compr) > comprlen) {
 				ZLIB_PREFIX(inflateEnd)(strm);
 				g_free(strm);
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				g_free(strmbuf);
 				return NULL;
 			}
@@ -241,7 +241,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			inits_done++;
 			if (err != Z_OK) {
 				g_free(strm);
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				g_free(strmbuf);
 				return NULL;
 			}
@@ -274,7 +274,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			if (err != Z_OK) {
 				g_free(strm);
 				g_free(strmbuf);
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				g_free(uncompr);
 
 				return NULL;
@@ -285,7 +285,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 			g_free(strmbuf);
 
 			if (uncompr == NULL) {
-				wmem_free(NULL, compr);
+				ws_free(compr);
 				return NULL;
 			}
 
@@ -300,7 +300,7 @@ tvb_uncompress_zlib(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
 		uncompr_tvb =  tvb_new_real_data(uncompr, bytes_out, bytes_out);
 		tvb_set_free_cb(uncompr_tvb, g_free);
 	}
-	wmem_free(NULL, compr);
+	ws_free(compr);
 	return uncompr_tvb;
 }
 #else /* USE_ZLIB_OR_ZLIBNG */

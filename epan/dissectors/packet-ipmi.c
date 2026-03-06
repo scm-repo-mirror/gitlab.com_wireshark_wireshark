@@ -1267,7 +1267,7 @@ ipmi_fmt_channel(char *s, uint32_t v)
 
 	tmp_str = val_to_str(NULL, v, chan_vals, "Channel #%d");
 	snprintf(s, ITEM_LABEL_LENGTH, "%s (0x%02x)", tmp_str, v);
-	wmem_free(NULL, tmp_str);
+	ws_free(tmp_str);
 }
 
 void
@@ -1275,7 +1275,7 @@ ipmi_fmt_udpport(char *s, uint32_t v)
 {
 	char* port_str = udp_port_to_display(NULL, v);
 	snprintf(s, ITEM_LABEL_LENGTH, "%s (%d)", port_str, v);
-	wmem_free(NULL, port_str);
+	ws_free(port_str);
 }
 
 void

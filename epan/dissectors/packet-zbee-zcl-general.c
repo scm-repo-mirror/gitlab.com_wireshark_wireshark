@@ -9910,7 +9910,7 @@ decode_zcl_ota_req_time(char *s, uint32_t value)
         /* offset from now */
         char *tmp = signed_time_secs_to_str(NULL, value);
         snprintf(s, ITEM_LABEL_LENGTH, "%s from now", tmp);
-        wmem_free(NULL, tmp);
+        ws_free(tmp);
     }
 
     return;
@@ -9936,7 +9936,7 @@ decode_zcl_ota_upgr_time(char *s, uint32_t value)
         /* offset from now */
         char *tmp = signed_time_secs_to_str(NULL, value);
         snprintf(s, ITEM_LABEL_LENGTH, "%s from now", tmp);
-        wmem_free(NULL, tmp);
+        ws_free(tmp);
     }
 
     return;

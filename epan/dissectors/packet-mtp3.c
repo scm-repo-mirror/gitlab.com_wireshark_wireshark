@@ -380,7 +380,7 @@ static int mtp3_addr_to_str(const address* addr, char *buf, int buf_len)
 {
     char* tmp = mtp3_addr_to_str_wmem(NULL, (const mtp3_addr_pc_t*)addr->data);
     memcpy(buf, tmp, MIN(buf_len, (int)(strlen(tmp)+1)));
-    wmem_free(NULL, tmp);
+    ws_free(tmp);
     return (int)(strlen(buf)+1);
 }
 
@@ -412,7 +412,7 @@ static const char* mtp3_addr_name_res_str(const address* addr)
     if (tmp[0] == '\0') {
         char* str = mtp3_addr_to_str_wmem(NULL, mtp3_addr);
         fill_unresolved_ss7pc(str, mtp3_addr->ni, mtp3_addr->pc);
-        wmem_free(NULL, str);
+        ws_free(str);
         return get_hostname_ss7pc(mtp3_addr->ni, mtp3_addr->pc);
     }
     return tmp;

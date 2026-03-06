@@ -188,7 +188,7 @@ QVariant UatModel::data(const QModelIndex &index, int role) const
             char* temp_str = bytes_to_str(NULL, (const uint8_t *) str, length);
             g_free(str);
             QString qstr(temp_str);
-            wmem_free(NULL, temp_str);
+            ws_free(temp_str);
             return qstr;
             }
         case PT_TXTMOD_BOOL:

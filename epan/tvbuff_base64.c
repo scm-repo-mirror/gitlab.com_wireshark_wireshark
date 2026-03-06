@@ -198,7 +198,7 @@ base64_tvb_to_new_tvb(tvbuff_t* parent, unsigned offset, unsigned length)
      */
     tmp = tvb_get_string_enc(NULL, parent, offset, length, ENC_ASCII);
     data = g_base64_decode((const char*)tmp, &len);
-    wmem_free(NULL, tmp);
+    ws_free(tmp);
 
     tvb = tvb_new_child_real_data(parent, data, (unsigned)len, (unsigned)len);
 
@@ -216,7 +216,7 @@ base64uri_tvb_to_new_tvb(tvbuff_t* parent, unsigned offset, unsigned length)
 
     tmp = tvb_get_string_enc(NULL, parent, offset, length, ENC_ASCII);
     data = g_base64uri_decode((const char*)tmp, &len);
-    wmem_free(NULL, tmp);
+    ws_free(tmp);
 
     tvb = tvb_new_child_real_data(parent, data, (unsigned)len, (unsigned)len);
 

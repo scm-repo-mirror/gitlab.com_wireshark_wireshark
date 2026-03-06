@@ -4499,7 +4499,7 @@ tls_get_client_alpn(packet_info *pinfo)
  * Computes the TLS 1.3 Exporter value (RFC 8446 Section 7.5).
  *
  * "secret" is the [early_]exporter_master_secret. On success, true is returned
- * and the key is returned via "out" (free with "wmem_free(NULL, out)").
+ * and the key is returned via "out" (free with "ws_free(out)").
  */
 static bool
 tls13_exporter_common(int algo, const StringInfo *secret, const char *label, uint8_t *context,
@@ -4539,7 +4539,7 @@ tls13_exporter_common(int algo, const StringInfo *secret, const char *label, uin
     gcry_md_write(hd, context, context_length);
     hash_value = gcry_md_read(hd, 0);
     tls13_hkdf_expand_label_context(algo, &derived_secret, label_prefix, "exporter", hash_value, hash_len, key_length, out);
-    wmem_free(NULL, derived_secret.data);
+    ws_free(derived_secret.data);
     gcry_md_close(hd);
 
     return true;

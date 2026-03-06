@@ -1634,7 +1634,7 @@ proto_tree_add_format_wsp_text(proto_tree *tree, tvbuff_t *tvb, int start, int l
 
 	str = tvb_format_text_wsp(NULL, tvb, start, length);
 	proto_item_set_text(pi, "%s", str);
-	wmem_free(NULL, str);
+	ws_free(str);
 
 	return pi;
 }
@@ -7219,7 +7219,7 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 				(unsigned)fvalue_length2(finfo->value),
 				label_str_size);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_ABSOLUTE_TIME:
@@ -7238,14 +7238,14 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 			}
 			tmp_str = abs_time_to_str_ex(NULL, value, hfinfo->display, flags);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 		}
 
 		case FT_RELATIVE_TIME:
 			tmp_str = rel_time_to_secs_str(NULL, fvalue_get_time(finfo->value));
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_BOOLEAN:
@@ -7377,7 +7377,7 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 			set_address (&addr, AT_EUI64, EUI64_ADDR_LEN, fvalue_get_bytes_data(finfo->value));
 			tmp_str = address_to_display(NULL, &addr);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_IPv4:
@@ -7386,7 +7386,7 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 			set_address_ipv4(&addr, ipv4);
 			tmp_str = address_to_display(NULL, &addr);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			free_address(&addr);
 			break;
 
@@ -7395,7 +7395,7 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 			set_address_ipv6(&addr, ipv6);
 			tmp_str = address_to_display(NULL, &addr);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			free_address(&addr);
 			break;
 
@@ -7403,41 +7403,41 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 			set_address (&addr, AT_FCWWN, FCWWN_ADDR_LEN, fvalue_get_bytes_data(finfo->value));
 			tmp_str = address_to_display(NULL, &addr);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_ETHER:
 			set_address (&addr, AT_ETHER, FT_ETHER_LEN, fvalue_get_bytes_data(finfo->value));
 			tmp_str = address_to_display(NULL, &addr);
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_GUID:
 			tmp_str = guid_to_str(NULL, fvalue_get_guid(finfo->value));
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_REL_OID:
 			bytes = fvalue_get_bytes_data(finfo->value);
 			tmp_str = rel_oid_resolved_from_encoded(NULL, bytes, (int)fvalue_length2(finfo->value));
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_OID:
 			bytes = fvalue_get_bytes_data(finfo->value);
 			tmp_str = oid_resolved_from_encoded(NULL, bytes, (int)fvalue_length2(finfo->value));
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_SYSTEM_ID:
 			bytes = fvalue_get_bytes_data(finfo->value);
 			tmp_str = print_system_id(NULL, bytes, (int)fvalue_length2(finfo->value));
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 
 		case FT_FLOAT:
@@ -7473,7 +7473,7 @@ proto_item_fill_display_label(const field_info *finfo, char *display_label_str, 
 				tmp_str = bytes_to_str(NULL, bytes, fvalue_length2(finfo->value));
 			}
 			label_len = proto_strlcpy(display_label_str, tmp_str, label_str_size);
-			wmem_free(NULL, tmp_str);
+			ws_free(tmp_str);
 			break;
 	}
 	return label_len;
@@ -7685,7 +7685,7 @@ proto_custom_set(proto_tree* tree, GSList *field_ids, int occurrence, bool displ
 					str = fvalue_to_string_repr(NULL, finfo->value, FTREPR_RAW, finfo->hfinfo->display);
 					// col_{add,append,set}_* calls ws_label_strcpy
 					offset_e = (int) ws_label_strcpy(expr, size, offset_e, (const uint8_t*)str, 0);
-					wmem_free(NULL, str);
+					ws_free(str);
 				}
 				i++;
 			}
@@ -7764,7 +7764,7 @@ proto_custom_get_filter(epan_dissect_t* edt, GSList *field_ids, int occurrence)
 					 * verbosity, here and below? */
 					char *str = fvalue_to_string_repr(NULL, fvals->pdata[i], FTREPR_DFILTER, BASE_NONE);
 					filter = wmem_strdup_printf(NULL, "%s == %s", col_custom->dftext, str);
-					wmem_free(NULL, str);
+					ws_free(str);
 					if (!g_ptr_array_find_with_equal_func(filter_array, filter, g_str_equal, NULL)) {
 						g_ptr_array_add(filter_array, filter);
 					}
@@ -9574,7 +9574,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						" but is being displayed as %s",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 			if (hfinfo->display & BASE_UNIT_STRING) {
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is a character value (%s) but has a unit string",
@@ -9604,7 +9604,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					REPORT_DISSECTOR_BUG("Field '%s' (%s) is signed (%s) but is being displayed unsigned (%s)",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 			/* FALL THROUGH */
 		case FT_UINT8:
@@ -9632,7 +9632,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
-				wmem_free(NULL, tmp_str);
+				ws_free(tmp_str);
 				break;
 			}
 
@@ -9653,7 +9653,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
 				}
-				wmem_free(NULL, tmp_str);
+				ws_free(tmp_str);
 				break;
 			}
 
@@ -9698,7 +9698,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						" but is being displayed as %s",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 			break;
 		case FT_BYTES:
@@ -9717,7 +9717,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					tmp_str = val_to_str(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
 					REPORT_DISSECTOR_BUG("Field '%s' (%s) is an byte array but is being displayed as %s instead of BASE_NONE, SEP_DOT, SEP_DASH, SEP_COLON, or SEP_SPACE",
 						hfinfo->name, hfinfo->abbrev, tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -9737,7 +9737,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but is being displayed as %s instead of BASE_NONE",
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type), tmp_str);
-				//wmem_free(NULL, tmp_str);
+				//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -9753,7 +9753,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 				tmp_str = val_to_str(NULL, hfinfo->display, hf_display, "(Bit count: %d)");
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is a %s but is being displayed as %s instead of as a time",
 					hfinfo->name, hfinfo->abbrev, ftype_name(hfinfo->type), tmp_str);
-				//wmem_free(NULL, tmp_str);
+				//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -9777,7 +9777,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						" but is being displayed as %s",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 
 			if (hfinfo->bitmask != 0)
@@ -9802,7 +9802,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						" but is being displayed as %s",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 					break;
 			}
 			break;
@@ -9821,7 +9821,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 						" but is being displayed as %s",
 						hfinfo->name, hfinfo->abbrev,
 						ftype_name(hfinfo->type), tmp_str);
-					//wmem_free(NULL, tmp_str);
+					//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -9840,7 +9840,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type),
 					tmp_str);
-				//wmem_free(NULL, tmp_str);
+				//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -9858,7 +9858,7 @@ tmp_fld_check_assert(header_field_info *hfinfo)
 					hfinfo->name, hfinfo->abbrev,
 					ftype_name(hfinfo->type),
 					tmp_str);
-				//wmem_free(NULL, tmp_str);
+				//ws_free(tmp_str);
 			}
 			if (hfinfo->bitmask != 0)
 				REPORT_DISSECTOR_BUG("Field '%s' (%s) is an %s but has a bitmask",
@@ -10258,7 +10258,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 			    fvalue_get_bytes_data(fi->value),
 			    (unsigned)fvalue_length2(fi->value));
 			label_fill(label_str, 0, hfinfo, tmp, value_pos);
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_CHAR:
@@ -10348,13 +10348,13 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 			}
 			tmp = abs_time_to_str_ex(NULL, value, hfinfo->display, flags);
 			label_fill(label_str, 0, hfinfo, tmp, value_pos);
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 		}
 		case FT_RELATIVE_TIME:
 			tmp = rel_time_to_str(NULL, fvalue_get_time(fi->value));
 			label_fill(label_str, 0, hfinfo, tmp, value_pos);
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_IPXNET:
@@ -10362,8 +10362,8 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 			tmp = get_ipxnet_name(NULL, integer);
 			addr_str = wmem_strdup_printf(NULL, "0x%08X", integer);
 			label_fill_descr(label_str, 0, hfinfo, tmp, addr_str, value_pos);
-			wmem_free(NULL, tmp);
-			wmem_free(NULL, addr_str);
+			ws_free(tmp);
+			ws_free(addr_str);
 			break;
 
 		case FT_VINES:
@@ -10373,7 +10373,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 
 			addr_str = (char*)address_to_str(NULL, &addr);
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			break;
 
 		case FT_ETHER:
@@ -10385,7 +10385,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 
 			addr_str = (char*)address_with_resolution_to_str(NULL, &addr);
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			break;
 
 		case FT_IPv4:
@@ -10398,7 +10398,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 				addr_str = (char*)address_with_resolution_to_str(NULL, &addr);
 			}
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			free_address(&addr);
 			break;
 
@@ -10408,7 +10408,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 
 			addr_str = (char*)address_with_resolution_to_str(NULL, &addr);
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			free_address(&addr);
 			break;
 
@@ -10420,14 +10420,14 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 
 			addr_str = (char*)address_with_resolution_to_str(NULL, &addr);
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			break;
 
 		case FT_GUID:
 			guid = fvalue_get_guid(fi->value);
 			tmp = guid_to_str(NULL, guid);
 			label_fill(label_str, 0, hfinfo, tmp, value_pos);
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_OID:
@@ -10436,11 +10436,11 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 			tmp = oid_encoded2string(NULL, bytes, (unsigned)fvalue_length2(fi->value));
 			if (name) {
 				label_fill_descr(label_str, 0, hfinfo, tmp, name, value_pos);
-				wmem_free(NULL, name);
+				ws_free(name);
 			} else {
 				label_fill(label_str, 0, hfinfo, tmp, value_pos);
 			}
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_REL_OID:
@@ -10449,18 +10449,18 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 			tmp = rel_oid_encoded2string(NULL, bytes, (unsigned)fvalue_length2(fi->value));
 			if (name) {
 				label_fill_descr(label_str, 0, hfinfo, tmp, name, value_pos);
-				wmem_free(NULL, name);
+				ws_free(name);
 			} else {
 				label_fill(label_str, 0, hfinfo, tmp, value_pos);
 			}
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_SYSTEM_ID:
 			bytes = fvalue_get_bytes_data(fi->value);
 			tmp = print_system_id(NULL, bytes, (int)fvalue_length2(fi->value));
 			label_fill(label_str, 0, hfinfo, tmp, value_pos);
-			wmem_free(NULL, tmp);
+			ws_free(tmp);
 			break;
 
 		case FT_EUI64:
@@ -10471,7 +10471,7 @@ proto_item_fill_label(const field_info *fi, char *label_str, size_t *value_pos)
 
 			addr_str = (char*)address_with_resolution_to_str(NULL, &addr);
 			label_fill(label_str, 0, hfinfo, addr_str, value_pos);
-			wmem_free(NULL, addr_str);
+			ws_free(addr_str);
 			break;
 		case FT_STRING:
 		case FT_STRINGZ:
@@ -11045,7 +11045,7 @@ fill_display_label_ieee_11073_float(const field_info *fi, char *label_str, const
 	display = FIELD_DISPLAY(fi->hfinfo->display);
 	tmp_str = fvalue_to_string_repr(NULL, fi->value, FTREPR_DISPLAY, display);
 	pos = label_concat(label_str, pos, (const uint8_t*)tmp_str);
-	wmem_free(NULL, tmp_str);
+	ws_free(tmp_str);
 
 	if ((fi->hfinfo->strings) && (fi->hfinfo->display & BASE_UNIT_STRING)) {
 		const char *hf_str_val;
@@ -12702,7 +12702,7 @@ construct_match_selected_string(const field_info *finfo, epan_dissect_t *edt,
 				start = finfo->start;
 				char *str = bytes_to_dfilter_repr(NULL, tvb_get_ptr(finfo->ds_tvb, start, length), length);
 				*filter = wmem_strdup_printf(NULL, "frame[%d:%d] == %s", finfo->start, length, str);
-				wmem_free(NULL, str);
+				ws_free(str);
 			}
 			break;
 
@@ -12711,7 +12711,7 @@ construct_match_selected_string(const field_info *finfo, epan_dissect_t *edt,
 			if (filter != NULL) {
 				char *str = fvalue_to_string_repr(NULL, finfo->value, FTREPR_DFILTER, finfo->hfinfo->display);
 				*filter = wmem_strdup_printf(NULL, "%s == %s", hfinfo->abbrev, str);
-				wmem_free(NULL, str);
+				ws_free(str);
 			}
 			break;
 	}
@@ -12733,7 +12733,7 @@ proto_can_match_selected(const field_info *finfo, epan_dissect_t *edt)
  * string for the specified field; if it can do so, it returns a pointer
  * to the string, otherwise it returns NULL.
  *
- * The string is wmem allocated and must be freed with "wmem_free(NULL, ...)".
+ * The string is wmem allocated and must be freed with "ws_free(...)".
  */
 char *
 proto_construct_match_selected_string(const field_info *finfo, epan_dissect_t *edt)
@@ -12742,7 +12742,7 @@ proto_construct_match_selected_string(const field_info *finfo, epan_dissect_t *e
 
 	if (!construct_match_selected_string(finfo, edt, &filter))
 	{
-		wmem_free(NULL, filter);
+		ws_free(filter);
 		return NULL;
 	}
 	return filter;

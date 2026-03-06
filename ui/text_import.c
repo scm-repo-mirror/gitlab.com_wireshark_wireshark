@@ -978,7 +978,7 @@ static int parse_plain_data(unsigned char** src, const unsigned char* src_end,
     if (ws_log_get_level() >= LOG_LEVEL_NOISY) {
         char* debug_str = wmem_strndup(NULL, (const char*)*src, (src_end-*src));
         ws_noisy("parsing data: %s", debug_str);
-        wmem_free(NULL, debug_str);
+        ws_free(debug_str);
     }
     while (*src < src_end && *dest + encoding->bytes_per_unit <= dest_end) {
         /*

@@ -1213,7 +1213,7 @@ void StratosharkMainWindow::setMenusForSelectedTreeRow(FieldInformation *finfo) 
 
         char *tmp_field = proto_construct_match_selected_string(fi, capture_file_.capFile()->edt);
         field_filter = tmp_field;
-        wmem_free(NULL, tmp_field);
+        ws_free(tmp_field);
         emit fieldFilterChanged(field_filter);
 
         field_id = fi->hfinfo->id;
@@ -2866,7 +2866,7 @@ void StratosharkMainWindow::filterMenuAboutToShow()
         char *tmp_field = proto_construct_match_selected_string(capture_file_.capFile()->finfo_selected,
                                                                 capture_file_.capFile()->edt);
         field_filter = QString(tmp_field);
-        wmem_free(NULL, tmp_field);
+        ws_free(tmp_field);
     }
     bool enable = ! field_filter.isEmpty();
     bool prepare = menu->objectName().compare("menuPrepareAFilter") == 0;
@@ -2886,7 +2886,7 @@ void StratosharkMainWindow::matchFieldFilter(FilterAction::Action action, Filter
         char *tmp_field = proto_construct_match_selected_string(capture_file_.capFile()->finfo_selected,
                                                                 capture_file_.capFile()->edt);
         field_filter = QString(tmp_field);
-        wmem_free(NULL, tmp_field);
+        ws_free(tmp_field);
     }
 
     if (field_filter.isEmpty()) {

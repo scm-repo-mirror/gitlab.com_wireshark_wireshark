@@ -241,7 +241,7 @@ deserialize_interface_list(char *data, int *err, char **err_str)
         if (err_str) {
             *err_str = g_strdup("Dumpcap returned bad JSON.");
         }
-        wmem_free(NULL, tokens);
+        ws_free(tokens);
         g_free(data);
         *err = CANT_GET_INTERFACE_LIST;
         return NULL;
@@ -314,7 +314,7 @@ deserialize_interface_list(char *data, int *err, char **err_str)
         }
     }
 
-    wmem_free(NULL, tokens);
+    ws_free(tokens);
     g_free(data);
 
     return if_list;
@@ -434,7 +434,7 @@ capture_get_if_capabilities(const char* app_name, const char *ifname, bool monit
         if (err_primary_msg) {
             *err_primary_msg = g_strdup("Dumpcap returned no interface capability information");
         }
-        wmem_free(NULL, tokens);
+        ws_free(tokens);
         g_free(data);
         return NULL;
     }
@@ -465,7 +465,7 @@ capture_get_if_capabilities(const char* app_name, const char *ifname, bool monit
         *err_primary_msg = g_strdup("Dumpcap returned bad JSON.");
     }
 
-    wmem_free(NULL, tokens);
+    ws_free(tokens);
     g_free(data);
 
     return caps;
@@ -544,7 +544,7 @@ capture_get_if_list_capabilities(const char* app_name, GList *if_cap_queries,
         if (err_primary_msg) {
             *err_primary_msg = g_strdup("Dumpcap returned no interface capability information");
         }
-        wmem_free(NULL, tokens);
+        ws_free(tokens);
         g_free(data);
         return caps_hash;
     }
@@ -565,7 +565,7 @@ capture_get_if_list_capabilities(const char* app_name, GList *if_cap_queries,
         }
     }
 
-    wmem_free(NULL, tokens);
+    ws_free(tokens);
     g_free(data);
 
     return caps_hash;

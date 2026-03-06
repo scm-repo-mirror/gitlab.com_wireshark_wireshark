@@ -256,7 +256,7 @@ static char* dfilter_macro_apply_recurse(const char* text, unsigned depth, df_er
 					changed = true;
 
 					g_string_append(out,resolved);
-					wmem_free(NULL, resolved);
+					ws_free(resolved);
 
 					FREE_ALL();
 
@@ -358,7 +358,7 @@ static char* dfilter_macro_apply_recurse(const char* text, unsigned depth, df_er
 						changed = true;
 
 						g_string_append(out,resolved);
-						wmem_free(NULL, resolved);
+						ws_free(resolved);
 
 						FREE_ALL();
 

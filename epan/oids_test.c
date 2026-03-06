@@ -78,7 +78,7 @@ oids_test_2subids_encoded(void)
     g_assert_true(len == ex1.subids_len);
     for (i=0; i < len; i++)
         g_assert_true(subids[i] == ex1.subids[i]);
-    wmem_free(NULL, subids);
+    ws_free(subids);
 }
 
 static void
@@ -92,7 +92,7 @@ oids_test_2subids_encoded_long(void)
     g_assert_true(len == ex3.subids_len);
     for (i=0; i < len; i++)
         g_assert_true(subids[i] == ex3.subids[i]);
-    wmem_free(NULL, subids);
+    ws_free(subids);
 }
 
 static void
@@ -106,7 +106,7 @@ oids_test_2subids_encoded_absviasub(void)
     g_assert_true(len == ex1.subids_len);
     for (i=0; i < len; i++)
         g_assert_true(subids[i] == ex1.subids[i]);
-    wmem_free(NULL, subids);
+    ws_free(subids);
 }
 
 static void
@@ -120,7 +120,7 @@ oids_test_2subids_encoded_relviasub(void)
     g_assert_true(len == ex2rel.subids_len);
     for (i=0; i < len; i++)
         g_assert_true(subids[i] == ex2rel.subids[i]);
-    wmem_free(NULL, subids);
+    ws_free(subids);
 }
 
 static void
@@ -158,7 +158,7 @@ oids_test_2encoded_string_simple(void)
     len = oid_string2encoded(NULL, ex1.string, &encoded);
     g_assert_true(len == ex1.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex1.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 static void
@@ -170,7 +170,7 @@ oids_test_2encoded_string_short(void)
     len = oid_string2encoded(NULL, ex4.string, &encoded);
     g_assert_true(len == ex4.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex4.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 static void
@@ -182,7 +182,7 @@ oids_test_2encoded_string_long(void)
     len = oid_string2encoded(NULL, ex3.string, &encoded);
     g_assert_true(len == ex3.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex3.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 static void
@@ -194,7 +194,7 @@ oids_test_2encoded_string_tooshort(void)
     len = oid_string2encoded(NULL, ex5.string, &encoded);
     g_assert_true(len == ex5.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex5.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 static void
@@ -206,7 +206,7 @@ oids_test_2encoded_subids_simple(void)
     len = oid_subid2encoded(NULL, ex1.subids_len, ex1.subids, &encoded);
     g_assert_true(len == ex1.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex1.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 static void
@@ -218,7 +218,7 @@ oids_test_2encoded_subids_bad(void)
     len = oid_subid2encoded(NULL, ex5.subids_len, ex5.subids, &encoded);
     g_assert_true(len == ex5.encoded_len);
     g_assert_true(0 == memcmp(encoded, ex5.encoded, len));
-    wmem_free(NULL, encoded);
+    ws_free(encoded);
 }
 
 /* OIDS TESTING FUNCTIONS (/oids/2string/) */
@@ -230,7 +230,7 @@ oids_test_2string_encoded(void)
 
     oid = oid_encoded2string(NULL, ex3.encoded, ex3.encoded_len);
     g_assert_cmpstr(oid, ==, ex3.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -240,7 +240,7 @@ oids_test_2string_encoded_rel(void)
 
     oid = rel_oid_encoded2string(NULL, ex6rel.encoded, ex3.encoded_len);
     g_assert_cmpstr(oid, ==, ex6rel.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 
@@ -251,7 +251,7 @@ oids_test_2string_subids_abs(void)
 
     oid = oid_subid2string(NULL, ex1.subids, ex1.subids_len);
     g_assert_cmpstr(oid, ==, ex1.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -261,7 +261,7 @@ oids_test_2string_subids_rel(void)
 
     oid = rel_oid_subid2string(NULL, ex2rel.subids, ex2rel.subids_len, false);
     g_assert_cmpstr(oid, ==, ex2rel.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -271,7 +271,7 @@ oids_test_2string_subids_absviarel(void)
 
     oid = rel_oid_subid2string(NULL, ex1.subids, ex1.subids_len, true);
     g_assert_cmpstr(oid, ==, ex1.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -281,7 +281,7 @@ oids_test_2string_subids_relsizes(void)
 
     oid = rel_oid_subid2string(NULL, ex6rel.subids, ex6rel.subids_len, false);
     g_assert_cmpstr(oid, ==, ex6rel.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 /* OIDS TESTING FUNCTIONS (/oids/2resolved/) */
@@ -293,7 +293,7 @@ oids_test_2resolved_subids(void)
 
     oid = oid_resolved(NULL, ex1.subids_len, ex1.subids);
     g_assert_cmpstr(oid, ==, ex1.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -303,7 +303,7 @@ oids_test_2resolved_encoded(void)
 
     oid = oid_resolved_from_encoded(NULL, ex1.encoded, ex1.encoded_len);
     g_assert_cmpstr(oid, ==, ex1.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -313,7 +313,7 @@ oids_test_2resolved_encoded_rel(void)
 
     oid = rel_oid_resolved_from_encoded(NULL, ex2rel.encoded, ex2rel.encoded_len);
     g_assert_cmpstr(oid, ==, ex2rel.string);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -323,7 +323,7 @@ oids_test_2resolved_string(void)
 
     oid = oid_resolved_from_string(NULL, ex1.string);
     g_assert_cmpstr(oid, ==, ex1.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 /* OIDS TESTING FUNCTIONS (/oids/2both/) */
@@ -337,8 +337,8 @@ oids_test_2both_subids(void)
     oid_both(NULL, ex1.subids_len, ex1.subids, &resolved, &oid);
     g_assert_cmpstr(resolved, ==, ex1.resolved);
     g_assert_cmpstr(oid, ==, ex1.string);
-    wmem_free(NULL, resolved);
-    wmem_free(NULL, oid);
+    ws_free(resolved);
+    ws_free(oid);
 }
 
 static void
@@ -350,8 +350,8 @@ oids_test_2both_encoded(void)
     oid_both_from_encoded(NULL, ex1.encoded, ex1.encoded_len, &resolved, &oid);
     g_assert_cmpstr(resolved, ==, ex1.resolved);
     g_assert_cmpstr(oid, ==, ex1.string);
-    wmem_free(NULL, resolved);
-    wmem_free(NULL, oid);
+    ws_free(resolved);
+    ws_free(oid);
 }
 
 static void
@@ -363,8 +363,8 @@ oids_test_2both_string(void)
     oid_both_from_string(NULL, ex1.string, &resolved, &oid);
     g_assert_cmpstr(resolved, ==, ex1.resolved);
     g_assert_cmpstr(oid, ==, ex1.string);
-    wmem_free(NULL, resolved);
-    wmem_free(NULL, oid);
+    ws_free(resolved);
+    ws_free(oid);
 }
 
 /* OIDS TESTING FUNCTIONS (/oids/2both/) */
@@ -401,7 +401,7 @@ oids_test_2struct_encoded(void)
     g_assert_true(len == ex1.subids_len);
     for (i=0; i < len; i++)
         g_assert_true(subids[i] == ex1.subids[i]);
-    wmem_free(NULL, subids);
+    ws_free(subids);
 }
 
 static void
@@ -432,7 +432,7 @@ oids_test_add_subids(void)
     oid_add(ex7.resolved, ex7.subids_len, ex7.subids);
     oid = oid_resolved(NULL, ex7.subids_len, ex7.subids);
     g_assert_cmpstr(oid, ==, ex7.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -443,7 +443,7 @@ oids_test_add_encoded(void)
     oid_add_from_encoded(ex7.resolved, ex7.encoded, ex7.encoded_len);
     oid = oid_resolved(NULL, ex7.subids_len, ex7.subids);
     g_assert_cmpstr(oid, ==, ex7.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 static void
@@ -454,7 +454,7 @@ oids_test_add_string(void)
     oid_add_from_string(ex7.resolved, ex7.string);
     oid = oid_resolved(NULL, ex7.subids_len, ex7.subids);
     g_assert_cmpstr(oid, ==, ex7.resolved);
-    wmem_free(NULL, oid);
+    ws_free(oid);
 }
 
 int

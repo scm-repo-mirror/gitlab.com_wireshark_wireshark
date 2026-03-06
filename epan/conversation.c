@@ -1007,7 +1007,7 @@ conversation_new(const uint32_t setup_frame, const address *addr1, const address
                 DPRINT(("creating conversation for frame #%u: %u -> %s:%u (ctype=%d)",
                             setup_frame, port1, addr2_str, port2, ctype));
             }
-            wmem_free(NULL, addr2_str);
+            ws_free(addr2_str);
         }
     } else {
         /*
@@ -1055,9 +1055,9 @@ conversation_new(const uint32_t setup_frame, const address *addr1, const address
                 DPRINT(("creating conversation for frame #%u: %s:%u -> %s:%u (ctype=%d)",
                             setup_frame, addr1_str, port1, addr2_str, port2, ctype));
             }
-            wmem_free(NULL, addr2_str);
+            ws_free(addr2_str);
         }
-        wmem_free(NULL, addr1_str);
+        ws_free(addr1_str);
     }
 #endif
 
@@ -1525,7 +1525,7 @@ conversation_set_addr2(conversation_t *conv, const address *addr)
 
     addr_str = address_to_str(NULL, addr);
     DPRINT(("called for addr=%s", addr_str));
-    wmem_free(NULL, addr_str);
+    ws_free(addr_str);
 
     /*
      * If the address 2 value is not wildcarded, don't set it.
@@ -2233,8 +2233,8 @@ find_conversation(const uint32_t frame_num, const address *addr_a, const address
     conversation = NULL;
 
 end:
-    DINSTR(wmem_free(NULL, addr_a_str));
-    DINSTR(wmem_free(NULL, addr_b_str));
+    DINSTR(ws_free(addr_a_str));
+    DINSTR(ws_free(addr_b_str));
     return conversation;
 }
 
@@ -2620,8 +2620,8 @@ find_conversation_deinterlaced(const uint32_t frame_num, const address *addr_a, 
 
 end:
 
-    DINSTR(wmem_free(NULL, addr_a_str));
-    DINSTR(wmem_free(NULL, addr_b_str));
+    DINSTR(ws_free(addr_a_str));
+    DINSTR(ws_free(addr_b_str));
     return conversation;
 }
 
@@ -3011,8 +3011,8 @@ find_conversation_pinfo(const packet_info *pinfo, const unsigned options)
                 pinfo->num, src_str, pinfo->srcport,
                 dst_str, pinfo->destport, pinfo->ptype));
     DINDENT();
-    DINSTR(wmem_free(NULL, src_str));
-    DINSTR(wmem_free(NULL, dst_str));
+    DINSTR(ws_free(src_str));
+    DINSTR(ws_free(dst_str));
 
     /* Have we seen this conversation before? */
     if (pinfo->use_conv_addr_port_endpoints) {
@@ -3062,8 +3062,8 @@ find_conversation_pinfo_deinterlaced(const packet_info *pinfo, const uint32_t an
                 pinfo->num, src_str, pinfo->srcport,
                 dst_str, pinfo->destport, pinfo->ptype));
     DINDENT();
-    DINSTR(wmem_free(NULL, src_str));
-    DINSTR(wmem_free(NULL, dst_str));
+    DINSTR(ws_free(src_str));
+    DINSTR(ws_free(dst_str));
 
     /* Have we seen this conversation before? */
     if (pinfo->use_conv_addr_port_endpoints) {
@@ -3137,8 +3137,8 @@ find_conversation_pinfo_ro(const packet_info *pinfo, const unsigned options)
                 pinfo->num, src_str, pinfo->srcport,
                 dst_str, pinfo->destport, pinfo->ptype));
     DINDENT();
-    DINSTR(wmem_free(NULL, src_str));
-    DINSTR(wmem_free(NULL, dst_str));
+    DINSTR(ws_free(src_str));
+    DINSTR(ws_free(dst_str));
 
     /* Have we seen this conversation before? */
     if (pinfo->use_conv_addr_port_endpoints) {

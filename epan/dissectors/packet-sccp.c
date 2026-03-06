@@ -3525,17 +3525,17 @@ sccp_users_update_cb(void *r, char **err)
   empty = range_empty(NULL);
   if (ranges_are_equal(u->called_pc, empty)) {
           *err = g_strdup("Must specify a PC");
-          wmem_free(NULL, empty);
+          ws_free(empty);
           return false;
   }
 
   if (ranges_are_equal(u->called_ssn, empty)) {
           *err = g_strdup("Must specify an SSN");
-          wmem_free(NULL, empty);
+          ws_free(empty);
           return false;
   }
 
-  wmem_free(NULL, empty);
+  ws_free(empty);
   for (c=user_list; c->handlep; c++) {
     if (c->id == u->user) {
       u->uses_tcap = c->uses_tcap;
@@ -3572,8 +3572,8 @@ static void
 sccp_users_free_cb(void *r)
 {
   sccp_user_t *u = (sccp_user_t *)r;
-  if (u->called_pc) wmem_free(NULL, u->called_pc);
-  if (u->called_ssn) wmem_free(NULL, u->called_ssn);
+  if (u->called_pc) ws_free(u->called_pc);
+  if (u->called_ssn) ws_free(u->called_ssn);
 }
 
 

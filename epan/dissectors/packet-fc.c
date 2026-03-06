@@ -244,7 +244,7 @@ fcstat_init(struct register_srt* srt _U_, GArray* srt_array)
     {
         char* tmp_str = val_to_str(NULL, i, fc_fc4_val, "Unknown(0x%02x)");
         init_srt_table_row(fc_srt_table, i, tmp_str);
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
     }
 }
 

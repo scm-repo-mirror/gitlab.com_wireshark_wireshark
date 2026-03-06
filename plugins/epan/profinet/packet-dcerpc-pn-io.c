@@ -4394,7 +4394,7 @@ pnio_load_gsd_device_modules(const xmlNodePtr deviceNode, xmlXPathContextPtr xpa
              */
             char *textquery = wmem_strdup_printf(NULL, ".//dev:ExternalTextList/dev:PrimaryLanguage/dev:Text[@TextId=\"%s\"]", moduleNameStr);
             result2 = xmlXPathNodeEval(deviceNode, BAD_CAST textquery, xpathCtx);
-            wmem_free(NULL, textquery);
+            ws_free(textquery);
             if (!result2) {
                 xmlFree(moduleIdentStr);
                 xmlFree(moduleNameStr);
@@ -4600,7 +4600,7 @@ pnio_load_gsd_files(void)
                 doc = xmlReadFile(diropen, NULL, XML_PARSE_NOERROR);
                 if (doc == NULL) {
                     ws_info("Failed to parse %s", diropen);
-                    wmem_free(NULL, diropen);
+                    ws_free(diropen);
                     continue;
                 }
 
@@ -4609,7 +4609,7 @@ pnio_load_gsd_files(void)
                 if (xpathCtx == NULL) {
                     ws_warning("Unable to create XPath context");
                     xmlFreeDoc(doc);
-                    wmem_free(NULL, diropen);
+                    ws_free(diropen);
                     continue;
                 }
 
@@ -4617,7 +4617,7 @@ pnio_load_gsd_files(void)
                     ws_warning("Unable to register NS with prefix");
                     xmlXPathFreeContext(xpathCtx);
                     xmlFreeDoc(doc);
-                    wmem_free(NULL, diropen);
+                    ws_free(diropen);
                     continue;
                 }
 
@@ -4633,7 +4633,7 @@ pnio_load_gsd_files(void)
                 }
                 xmlXPathFreeContext(xpathCtx);
                 xmlFreeDoc(doc);
-                wmem_free(NULL, diropen);
+                ws_free(diropen);
             }
         }
 

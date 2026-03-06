@@ -61,7 +61,7 @@ static void uat_plen_record_free_cb(void*r) {
 	uat_plen_record_t *record = (uat_plen_record_t*)r;
 
 	if (record->packet_range)
-		wmem_free(NULL, record->packet_range);
+		ws_free(record->packet_range);
 }
 
 static void uat_plen_record_post_update_cb(void) {
@@ -91,7 +91,7 @@ static void uat_plen_record_post_update_cb(void) {
 			_U_ convert_ret_t result = range_convert_str(NULL, &rec.packet_range, default_range[i], UINT32_MAX);
 			ws_assert(result == CVT_NO_ERROR);
 			uat_add_record(plen_uat, &rec, true);
-			wmem_free(NULL, rec.packet_range);
+			ws_free(rec.packet_range);
 		}
 	}
 }
@@ -302,7 +302,7 @@ static void plen_stats_tree_init(stats_tree *st) {
 
 	st_node_plen = stats_tree_create_range_node_string(st, st_str_plen, 0, num_plen_uat, str_range_array);
 	for (i = 0; i < num_plen_uat; i++) {
-		wmem_free(NULL, str_range_array[i]);
+		ws_free(str_range_array[i]);
 	}
 }
 

@@ -115,13 +115,13 @@ static void camelsrt_draw(void *phs)
          hs->stats[j].min_num,
          hs->stats[j].max_num
          );
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
   for (j=2; j<NB_CAMELSRT_CATEGORY; j++) {
     if (hs->stats[j].num == 0) {
       tmp_str = val_to_str(NULL, j, type_naming, "Unknown Message 0x%02x");
       printf("|%24s |%8u |%8.2f ms|%8.2f ms|%8.2f ms|%10u |%10u |\n",
              tmp_str, 0U, 0.0, 0.0, 0.0, 0U, 0U);
-      wmem_free(NULL, tmp_str);
+      ws_free(tmp_str);
       continue;
     }
 
@@ -135,7 +135,7 @@ static void camelsrt_draw(void *phs)
            hs->stats[j].min_num,
            hs->stats[j].max_num
            );
-    wmem_free(NULL, tmp_str);
+    ws_free(tmp_str);
   } /* j category */
 
   printf("=================================================================================================\n");
@@ -187,13 +187,13 @@ static void camelsrt_draw(void *phs)
       /* Append the result to the table */
       tmp_str = val_to_str(NULL, j, type_naming, "Unknown Message 0x%02x");
       printf("X%24s |", tmp_str);
-      wmem_free(NULL, tmp_str);
+      ws_free(tmp_str);
       for (z=0; z<NB_CRITERIA; z++) printf("%8.2f |", MIN(9999, delay_criteria[z]));
       printf("\n");
     } else { /* count */
       tmp_str = val_to_str(NULL, j, type_naming, "Unknown Message 0x%02x");
       printf("X%24s |", tmp_str);
-      wmem_free(NULL, tmp_str);
+      ws_free(tmp_str);
       for (z=0; z<NB_CRITERIA; z++) printf("%8.2f |", 0.0);
       printf("\n");
     } /* count */

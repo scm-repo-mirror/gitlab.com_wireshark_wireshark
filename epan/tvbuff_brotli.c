@@ -76,7 +76,7 @@ tvb_uncompress_brotli(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
       &brotli_g_free_wrapper /*free_func*/,
       NULL /*opaque*/);
     if (decoder == NULL) {
-        wmem_free(NULL, compr);
+        ws_free(compr);
         return NULL;
     }
     strmbuf = (uint8_t *)g_malloc(bufsiz);
@@ -150,14 +150,14 @@ tvb_uncompress_brotli(tvbuff_t *tvb, const unsigned offset, unsigned comprlen)
     tvb_set_free_cb(uncompr_tvb, g_free);
 
     g_free(strmbuf);
-    wmem_free(NULL, compr);
+    ws_free(compr);
     BrotliDecoderDestroyInstance(decoder);
     return uncompr_tvb;
 
 cleanup:
     g_free(strmbuf);
     g_free(uncompr);
-    wmem_free(NULL, compr);
+    ws_free(compr);
     BrotliDecoderDestroyInstance(decoder);
     return NULL;
 }

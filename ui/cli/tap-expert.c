@@ -164,7 +164,7 @@ static void draw_items_for_severity(GArray *items, const char *label)
               ei->frequency,
               tmp_str,
               ei->protocol, ei->summary);
-        wmem_free(NULL, tmp_str);
+        ws_free(tmp_str);
     }
 }
 

@@ -19164,7 +19164,7 @@ rsn_gcs_base_custom(char *result, uint32_t gcs)
   oui_base_custom(oui_result, gcs >> 8);
   tmp_str = val_to_str(NULL, gcs & 0xFF, ieee80211_rsn_cipher_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 
 static void
@@ -19177,7 +19177,7 @@ rsn_pcs_base_custom(char *result, uint32_t pcs)
   oui_base_custom(oui_result, pcs >> 8);
   tmp_str = val_to_str(NULL, pcs & 0xFF, ieee80211_rsn_cipher_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 
 }
 static void
@@ -19190,7 +19190,7 @@ rsn_akms_base_custom(char *result, uint32_t akms)
   oui_base_custom(oui_result, akms >> 8);
   tmp_str = val_to_str(NULL, akms & 0xFF, ieee80211_rsn_keymgmt_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 
 static char *
@@ -19227,7 +19227,7 @@ rsn_gmcs_base_custom(char *result, uint32_t gmcs)
   oui_base_custom(oui_result, gmcs >> 8);
   tmp_str = val_to_str(NULL, gmcs & 0xFF, ieee80211_rsn_cipher_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 
 static void
@@ -19426,7 +19426,7 @@ wpa_mcs_base_custom(char *result, uint32_t mcs)
   oui_base_custom(oui_result, mcs >> 8);
   tmp_str = val_to_str(NULL, mcs & 0xFF, ieee80211_wfa_ie_wpa_cipher_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 
 static void
@@ -19439,7 +19439,7 @@ wpa_ucs_base_custom(char *result, uint32_t ucs)
   oui_base_custom(oui_result, ucs >> 8);
   tmp_str = val_to_str(NULL, ucs & 0xFF, ieee80211_wfa_ie_wpa_cipher_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 static void
 wpa_akms_base_custom(char *result, uint32_t akms)
@@ -19451,7 +19451,7 @@ wpa_akms_base_custom(char *result, uint32_t akms)
   oui_base_custom(oui_result, akms >> 8);
   tmp_str = val_to_str(NULL, akms & 0xFF, ieee80211_wfa_ie_wpa_keymgmt_vals, "Unknown %d");
   snprintf(result, ITEM_LABEL_LENGTH, "%s %s", oui_result, tmp_str);
-  wmem_free(NULL, tmp_str);
+  ws_free(tmp_str);
 }
 
 static char *

@@ -301,10 +301,10 @@ test(tvbuff_t *tvb, const char* name,
 						"Bad memdup\n",
 						name, i, incr);
 				failed = true;
-				wmem_free(NULL, ptr);
+				ws_free(ptr);
 				return false;
 			}
-			wmem_free(NULL, ptr);
+			ws_free(ptr);
 		}
 	}
 
@@ -315,10 +315,10 @@ test(tvbuff_t *tvb, const char* name,
 		printf("12: Failed TVB=%s Offset=0 Length=-1 "
 				"Bad memdup\n", name);
 		failed = true;
-		wmem_free(NULL, ptr);
+		ws_free(ptr);
 		return false;
 	}
-	wmem_free(NULL, ptr);
+	ws_free(ptr);
 
 	/* Test some searches.
 	 * For now, just do a few trivial searches with easily verifiable

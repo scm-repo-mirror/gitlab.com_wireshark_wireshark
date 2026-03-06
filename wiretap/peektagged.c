@@ -878,7 +878,7 @@ wtap_open_return_val peektagged_open(wtap* wth, int* err, char** err_info)
         *err = WTAP_ERR_UNSUPPORTED;
         char *section_name = format_text_wsp(NULL, (char *)ap_hdr.section_id, sizeof(ap_hdr.section_id));
         *err_info = ws_strdup_printf("peektagged: Unknown section ID 0x%08x (\"%s\")", pntohu32(ap_hdr.section_id), section_name);
-        wmem_free(NULL, section_name);
+        ws_free(section_name);
         return WTAP_OPEN_ERROR;
     }
 
@@ -939,7 +939,7 @@ wtap_open_return_val peektagged_open(wtap* wth, int* err, char** err_info)
         *err = WTAP_ERR_UNSUPPORTED;
         char *section_name = format_text_wsp(NULL, (char *)ap_hdr.section_id, sizeof(ap_hdr.section_id));
         *err_info = ws_strdup_printf("peektagged: Unknown section ID 0x%08x (\"%s\")", pntohu32(ap_hdr.section_id), section_name);
-        wmem_free(NULL, section_name);
+        ws_free(section_name);
         return WTAP_OPEN_ERROR;
     }
 

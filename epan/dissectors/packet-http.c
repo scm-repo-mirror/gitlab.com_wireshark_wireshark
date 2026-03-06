@@ -618,7 +618,7 @@ http_reqs_stats_tree_packet(stats_tree* st, packet_info* pinfo, epan_dissect_t* 
 			tick_stat_node(st, v->http_host, reqs_by_this_addr, false);
 		}
 
-		wmem_free(NULL, ip_str);
+		ws_free(ip_str);
 
 		return TAP_PACKET_REDRAW;
 
@@ -634,7 +634,7 @@ http_reqs_stats_tree_packet(stats_tree* st, packet_info* pinfo, epan_dissect_t* 
 			tick_stat_node(st, "Error", resps_by_this_addr, false);
 		}
 
-		wmem_free(NULL, ip_str);
+		ws_free(ip_str);
 
 		return TAP_PACKET_REDRAW;
 	}

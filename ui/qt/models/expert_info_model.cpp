@@ -8,417 +8,200 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#include "expert_info_model.h"
+#include "ui/qt/models/expert_info_model.h"
 
 #include "file.h"
 #include <epan/proto.h>
 
-ExpertPacketItem::ExpertPacketItem(const expert_info_t& expert_info, column_info *cinfo, ExpertPacketItem* parent) :
-    packet_num_(expert_info.packet_num),
-    group_(expert_info.group),
-    severity_(expert_info.severity),
-    hf_id_(expert_info.hf_index),
-    row_(0),
-    protocol_(expert_info.protocol),
-    summary_(expert_info.summary),
-    parentItem_(parent)
+ExpertInfoModel::ExpertInfoModel(QObject *parent)
+    : QAbstractTableModel(parent)
 {
-    if (cinfo) {
-        info_ = col_get_text(cinfo, COL_INFO);
-    }
-}
-
-ExpertPacketItem::~ExpertPacketItem()
-{
-    for (int row = 0; row < childItems_.count(); row++)
-    {
-        delete childItems_.value(row);
-    }
-
-    childItems_.clear();
-}
-
-QString ExpertPacketItem::groupKey(bool group_by_summary, int severity, int group, QString protocol, int expert_hf)
-{
-    QString key = QStringLiteral("%1|%2|%3")
-            .arg(severity)
-            .arg(group)
-            .arg(protocol);
-    if (group_by_summary) {
-        key += QStringLiteral("|%1").arg(expert_hf);
-    }
-    return key;
-}
-
-QString ExpertPacketItem::groupKey(bool group_by_summary) {
-    return groupKey(group_by_summary, severity_, group_, protocol_, hf_id_);
-}
-
-void ExpertPacketItem::appendChild(ExpertPacketItem* child, QString hash)
-{
-    // childItems_ is only appended to, so this row never changes.
-    child->row_ = static_cast<int>(childItems_.size());
-    childItems_.append(child);
-    hashChild_[hash] = child;
-}
-
-ExpertPacketItem* ExpertPacketItem::child(int row)
-{
-    return childItems_.value(row);
-}
-
-ExpertPacketItem* ExpertPacketItem::child(QString hash)
-{
-    return hashChild_[hash];
-}
-
-int ExpertPacketItem::childCount() const
-{
-    return static_cast<int>(childItems_.count());
-}
-
-int ExpertPacketItem::row() const
-{
-    return row_;
-}
-
-ExpertPacketItem* ExpertPacketItem::parentItem()
-{
-    return parentItem_;
-}
-
-
-
-
-ExpertInfoModel::ExpertInfoModel(CaptureFile& capture_file, QObject *parent) :
-    QAbstractItemModel(parent),
-    capture_file_(capture_file),
-    group_by_summary_(true),
-    root_(createRootItem())
-{
+    strings_.append(QString()); // empty string at index 0
+    stringLookup_.insert(QString(), 0); // empty string at index 0
 }
 
 ExpertInfoModel::~ExpertInfoModel()
 {
-    delete root_;
-}
-
-void ExpertInfoModel::clear()
-{
-    beginResetModel();
-
-    eventCounts_.clear();
-    delete root_;
-    root_ = createRootItem();
-
-    endResetModel();
-}
-
-ExpertPacketItem* ExpertInfoModel::createRootItem()
-{
-    static const char* rootName = "ROOT";
-DIAG_OFF_CAST_AWAY_CONST
-    static expert_info_t root_expert = { 0, -1, -1, -1, rootName, (char*)rootName, NULL };
-DIAG_ON_CAST_AWAY_CONST
-
-    return new ExpertPacketItem(root_expert, NULL, NULL);
-}
-
-
-
-int ExpertInfoModel::numEvents(enum ExpertSeverity severity)
-{
-    return eventCounts_[severity];
-}
-
-QModelIndex ExpertInfoModel::index(int row, int column, const QModelIndex& parent) const
-{
-    if (!hasIndex(row, column, parent))
-        return QModelIndex();
-
-    ExpertPacketItem *parent_item, *child_item;
-
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<ExpertPacketItem*>(parent.internalPointer());
-
-    Q_ASSERT(parent_item);
-    if (group_by_summary_) {
-        //don't allow group layer
-        if (parent_item == root_) {
-            int row_count = 0;
-            ExpertPacketItem *grandchild_item;
-
-            for (int subrow = 0; subrow < parent_item->childCount(); subrow++) {
-                child_item = parent_item->child(subrow);
-                //summary children are always stored in first child of group
-                grandchild_item = child_item->child(0);
-
-                if (row_count+grandchild_item->childCount() > row) {
-                    return createIndex(row, column, grandchild_item->child(row-row_count));
-                }
-                row_count += grandchild_item->childCount();
-            }
-
-            //shouldn't happen
-            return QModelIndex();
-        }
-
-        int root_level = 0;
-        ExpertPacketItem *item = parent_item;
-        while (item != root_)
-        {
-            root_level++;
-            item = item->parentItem();
-        }
-
-        if (root_level == 3) {
-            child_item = parent_item->child(row);
-            if (child_item) {
-                return createIndex(row, column, child_item);
-            }
-        }
-
-    } else {
-        child_item = parent_item->child(row);
-        if (child_item) {
-            //only allow 2 levels deep
-            if (((parent_item == root_) || (parent_item->parentItem() == root_)))
-                return createIndex(row, column, child_item);
-        }
-    }
-    return QModelIndex();
-}
-
-QModelIndex ExpertInfoModel::parent(const QModelIndex& index) const
-{
-    if (!index.isValid())
-        return QModelIndex();
-
-    ExpertPacketItem *item = static_cast<ExpertPacketItem*>(index.internalPointer());
-    ExpertPacketItem *parent_item = item->parentItem();
-
-    if (group_by_summary_)
-    {
-        //don't allow group layer
-        int root_level = 0;
-        item = parent_item;
-        while ((item != root_) && (item != NULL))
-        {
-            root_level++;
-            item = item->parentItem();
-        }
-
-        if (root_level == 3)
-            return createIndex(parent_item->row(), 0, parent_item);
-
-    } else {
-        if (parent_item == root_)
-            return QModelIndex();
-
-        return createIndex(parent_item->row(), 0, parent_item);
-    }
-
-    return QModelIndex();
-}
-
-#if 0
-Qt::ItemFlags ExpertInfoModel::flags(const QModelIndex &index) const
-{
-    if (!index.isValid())
-        return 0;
-
-    ExpertPacketItem* item = static_cast<ExpertPacketItem*>(index.internalPointer());
-    Qt::ItemFlags flags = QAbstractTableModel::flags(index);
-
-    //collapse???
-    return flags;
-}
-#endif
-
-QVariant ExpertInfoModel::data(const QModelIndex &index, int role) const
-{
-    if (!index.isValid() || (role != Qt::DisplayRole && role != Qt::ToolTipRole))
-        return QVariant();
-
-    ExpertPacketItem* item = static_cast<ExpertPacketItem*>(index.internalPointer());
-    if (item == NULL)
-        return QVariant();
-
-    if (role == Qt::ToolTipRole)
-    {
-        QString filterName = proto_registrar_get_abbrev(item->hfId());
-        return filterName;
-    }
-    else if (role == Qt::DisplayRole)
-    {
-        switch ((enum ExpertColumn)index.column()) {
-        case colSeverity:
-            return QString(val_to_str_const(item->severity(), expert_severity_vals, "Unknown"));
-        case colSummary:
-            if (index.parent().isValid())
-            {
-                if (item->severity() == PI_COMMENT)
-                    return item->summary().simplified();
-                if (group_by_summary_)
-                    return item->colInfo().simplified();
-
-                return item->summary().simplified();
-            }
-            else
-            {
-                if (group_by_summary_)
-                {
-                    if (item->severity() == PI_COMMENT)
-                        return "Packet comments listed below.";
-                    if (item->hfId() != -1) {
-                        return proto_registrar_get_name(item->hfId());
-                    } else {
-                        return item->summary().simplified();
-                    }
-                }
-            }
-            return QVariant();
-        case colGroup:
-            return QString(val_to_str_const(item->group(), expert_group_vals, "Unknown"));
-        case colProtocol:
-            return item->protocol();
-        case colCount:
-            if (!index.parent().isValid())
-            {
-                return item->childCount();
-            }
-            break;
-        case colPacket:
-            return item->packetNum();
-        case colHf:
-            return item->hfId();
-        default:
-            break;
-        }
-    }
-
-    return QVariant();
-}
-
-//GUI helpers
-void ExpertInfoModel::setGroupBySummary(bool group_by_summary)
-{
-    beginResetModel();
-    group_by_summary_ = group_by_summary;
-    endResetModel();
+    entries_.clear();
+    strings_.clear();
 }
 
 int ExpertInfoModel::rowCount(const QModelIndex &parent) const
 {
-    ExpertPacketItem *parent_item;
-    if (parent.column() > 0)
+    /** We are a flat model */
+    if (parent.isValid())
         return 0;
-
-    if (!parent.isValid())
-        parent_item = root_;
-    else
-        parent_item = static_cast<ExpertPacketItem*>(parent.internalPointer());
-
-    if (group_by_summary_) {
-        int row_count = 0;
-
-        //don't allow group layer
-        if (parent_item == root_) {
-            ExpertPacketItem *child_item, *grandchild_item;
-
-            for (int row = 0; row < parent_item->childCount(); row++) {
-                child_item = parent_item->child(row);
-                grandchild_item = child_item->child(0);
-                row_count += grandchild_item->childCount();
-            }
-
-            return row_count;
-        }
-
-        return parent_item->childCount();
-
-    } else {
-        //only allow 2 levels deep
-        if ((parent_item == root_) || (parent_item->parentItem() == root_))
-            return parent_item->childCount();
-    }
-
-    return 0;
+    return static_cast<int>(entries_.size());
 }
 
-int ExpertInfoModel::columnCount(const QModelIndex&) const
+int ExpertInfoModel::columnCount(const QModelIndex &parent) const
 {
+    /** We are a flat model */
+    if (parent.isValid())
+        return 0;
     return colLast;
 }
 
-void ExpertInfoModel::addExpertInfo(const struct expert_info_s& expert_info)
+QVariant ExpertInfoModel::data(const QModelIndex &index, int role) const
 {
-    QString groupKey = ExpertPacketItem::groupKey(false, expert_info.severity, expert_info.group, QString(expert_info.protocol), expert_info.hf_index);
-    QString summaryKey = ExpertPacketItem::groupKey(true, expert_info.severity, expert_info.group, QString(expert_info.protocol), expert_info.hf_index);
+    if (!index.isValid())
+        return QVariant();
 
-    ExpertPacketItem* expert_root = root_->child(groupKey);
-    if (expert_root == NULL) {
-        ExpertPacketItem *new_item = new ExpertPacketItem(expert_info, &(capture_file_.capFile()->cinfo), root_);
+    const ExpertInfoRecord &record = entries_.at(index.row());
 
-        root_->appendChild(new_item, groupKey);
+    switch (role) {
+        case Qt::DisplayRole:
+        case SortRole:
+            switch (index.column()) {
+                case colPacket:
+                    return static_cast<quint32>(record.packet_num);
+                case colSeverity:
+                    return static_cast<int>(record.severity);
+                case colGroup:
+                    return static_cast<int>(record.group);
+                case colHfId:
+                    return static_cast<int>(record.hf_id);
+                case colProtocol:
+                    return protocolString(record.protocol_idx);
+                case colSummary:
+                    return summaryString(record.summary_idx);
+                case colInfo:
+                    return infoString(record.info_idx);
+                default:
+                    return QVariant();
+            }
+        case RawValueRole:
+            switch (index.column()) {
+                case colPacket:
+                    return static_cast<quint32>(record.packet_num);
+                case colSeverity:
+                    return static_cast<int>(record.severity);
+                case colGroup:
+                    return static_cast<int>(record.group);
+                case colHfId:
+                    return static_cast<int>(record.hf_id);
+                default:
+                    return QVariant();
+            }
+        default:
+            return QVariant();
+    }
+}
 
-        expert_root = new_item;
+QVariant ExpertInfoModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
+        return QVariant();
+
+    switch (section) {
+        case colPacket:
+            return tr("Packet");
+        case colSeverity:
+            return tr("Severity");
+        case colGroup:
+            return tr("Group");
+        case colHfId:
+            return tr("Field ID");
+        case colProtocol:
+            return tr("Protocol");
+        case colSummary:
+            return tr("Summary");
+        case colInfo:
+            return tr("Info");
+        default:
+            return QVariant();
+    }
+}
+
+void ExpertInfoModel::addEntry(const expert_info_t& expert_info, column_info *cinfo)
+{
+    /* We dont emit signals here. Signals are emitted with tapDraw */
+
+    ExpertInfoRecord record;
+    record.packet_num = expert_info.packet_num;
+    record.hf_id = static_cast<int32_t>(expert_info.hf_index);
+    record.severity = static_cast<int32_t>(expert_info.severity);
+    record.group = static_cast<int32_t>(expert_info.group);
+
+    // Intern strings using O(1) hash lookup instead of O(n) linear search
+    QString protocol = QString::fromUtf8(expert_info.protocol);
+    auto protocolIt = stringLookup_.find(protocol);
+    if (protocolIt == stringLookup_.end()) {
+        record.protocol_idx = strings_.size();
+        strings_.append(protocol);
+        stringLookup_.insert(protocol, record.protocol_idx);
+    } else {
+        record.protocol_idx = protocolIt.value();
     }
 
-    ExpertPacketItem *expert = new ExpertPacketItem(expert_info, &(capture_file_.capFile()->cinfo), expert_root);
-    expert_root->appendChild(expert, groupKey);
-
-    //add the summary children off of the first child of the root children
-    ExpertPacketItem* summary_root = expert_root->child(0);
-
-    //make a summary child
-    ExpertPacketItem* expert_summary_root = summary_root->child(summaryKey);
-    if (expert_summary_root == NULL) {
-        ExpertPacketItem *new_summary = new ExpertPacketItem(expert_info, &(capture_file_.capFile()->cinfo), summary_root);
-
-        summary_root->appendChild(new_summary, summaryKey);
-        expert_summary_root = new_summary;
+    QString summary = QString::fromUtf8(expert_info.summary);
+    auto summaryIt = stringLookup_.find(summary);
+    if (summaryIt == stringLookup_.end()) {
+        record.summary_idx = strings_.size();
+        strings_.append(summary);
+        stringLookup_.insert(summary, record.summary_idx);
+    } else {
+        record.summary_idx = summaryIt.value();
     }
 
-    ExpertPacketItem *expert_summary = new ExpertPacketItem(expert_info, &(capture_file_.capFile()->cinfo), expert_summary_root);
-    expert_summary_root->appendChild(expert_summary, summaryKey);
+    if (cinfo) {
+        QString info = col_get_text(cinfo, COL_INFO);
+        auto infoIt = stringLookup_.find(info);
+        if (infoIt == stringLookup_.end()) {
+            record.info_idx = strings_.size();
+            strings_.append(info);
+            stringLookup_.insert(info, record.info_idx);
+        } else {
+            record.info_idx = infoIt.value();
+        }
+    } else {
+        record.info_idx = 0; // empty string at index 0
+    }
+
+    entries_.append(record);
+    severityCounts_[record.severity]++;
+}
+
+void ExpertInfoModel::clear()
+{
+    entries_.clear();
+    strings_.clear();
+    stringLookup_.clear();
+    strings_.append(QString()); // empty string at index 0
+    stringLookup_.insert(QString(), 0); // empty string at index 0
+    severityCounts_.clear();
 }
 
 void ExpertInfoModel::tapReset(void *eid_ptr)
 {
     ExpertInfoModel *model = static_cast<ExpertInfoModel*>(eid_ptr);
-    if (!model)
-        return;
-
-    model->clear();
+    if (model) {
+        model->beginResetModel();
+        model->clear();
+        model->endResetModel();
+    }
 }
 
 tap_packet_status ExpertInfoModel::tapPacket(void *eid_ptr, struct _packet_info *pinfo, struct epan_dissect *, const void *data, tap_flags_t)
 {
     ExpertInfoModel *model = static_cast<ExpertInfoModel*>(eid_ptr);
-    const expert_info_t *expert_info = (const expert_info_t *) data;
-    tap_packet_status status = TAP_PACKET_DONT_REDRAW;
+    const expert_info_t *expert_info = static_cast<const expert_info_t*>(data);
 
-    if (!pinfo || !model || !expert_info)
+    if (!model || !pinfo || !expert_info)
         return TAP_PACKET_DONT_REDRAW;
 
-    model->addExpertInfo(*expert_info);
+    // Note: We don't emit signals here for performance.
+    // Signals are batched in tapDraw().
+    model->addEntry(*expert_info, pinfo->cinfo);
 
-    status = TAP_PACKET_REDRAW;
-
-    model->eventCounts_[(enum ExpertSeverity)expert_info->severity]++;
-
-    return status;
+    return TAP_PACKET_REDRAW;
 }
 
 void ExpertInfoModel::tapDraw(void *eid_ptr)
 {
     ExpertInfoModel *model = static_cast<ExpertInfoModel*>(eid_ptr);
-    if (!model)
-        return;
-
-    model->beginResetModel();
-    model->endResetModel();
+    if (model) {
+        model->beginResetModel();
+        model->endResetModel();
+    }
 }

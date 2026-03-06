@@ -37,8 +37,8 @@
 ExpertInfoDialog::ExpertInfoDialog(QWidget &parent, CaptureFile &capture_file, QString displayFilter) :
     WiresharkDialog(parent, capture_file),
     ui(new Ui::ExpertInfoDialog),
-    expert_info_model_(new ExpertInfoModel(capture_file)),
-    proxyModel_(new ExpertInfoProxyModel(this)),
+    expert_info_model_(new ExpertInfoModel(this)),
+    proxyModel_(new ExpertInfoGroupingProxyModel(this)),
     display_filter_(displayFilter)
 {
     ui->setupUi(this);
@@ -59,7 +59,7 @@ ExpertInfoDialog::ExpertInfoDialog(QWidget &parent, CaptureFile &capture_file, Q
     loadGeometry(dlg_width, parent.height());
 
     int one_em = fontMetrics().height();
-    ui->expertInfoTreeView->setColumnWidth(ExpertInfoProxyModel::colProxySummary, one_em * 25); // Arbitrary
+    ui->expertInfoTreeView->setColumnWidth(ExpertInfoGroupingProxyModel::colProxySummary, one_em * 25); // Arbitrary
 
     //Unfortunately this has to be done manually and not through .ui
     ui->severitiesPushButton->setMenu(ui->menuShowExpert);
@@ -240,7 +240,7 @@ void ExpertInfoDialog::showExpertInfoMenu(QPoint pos)
         return;
     }
 
-    if (proxyModel_->data(expertIndex.sibling(expertIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt() < 0) {
+    if (proxyModel_->hfIdForIndex(expertIndex) < 0) {
         enable = false;
     }
 
@@ -268,19 +268,19 @@ void ExpertInfoDialog::filterActionTriggered()
         return;
     }
 
-    int hf_index = proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colHf), Qt::DisplayRole).toInt();
+    int hf_index = proxyModel_->hfIdForIndex(modelIndex);
 
     if (hf_index > -1) {
         QString filter_string;
         if (fa->action() == FilterAction::ActionWebLookup) {
             filter_string = QStringLiteral("%1 %2")
-                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
-                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoGroupingProxyModel::colProxyProtocol), Qt::DisplayRole).toString())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoGroupingProxyModel::colProxySummary), Qt::DisplayRole).toString());
         } else if (fa->action() == FilterAction::ActionCopy) {
             filter_string = QStringLiteral("%1 %2: %3")
-                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colPacket), Qt::DisplayRole).toUInt())
-                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colProtocol), Qt::DisplayRole).toString())
-                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoModel::colSummary), Qt::DisplayRole).toString());
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoGroupingProxyModel::colProxySeverity), Qt::DisplayRole).toUInt())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoGroupingProxyModel::colProxyProtocol), Qt::DisplayRole).toString())
+                    .arg(proxyModel_->data(modelIndex.sibling(modelIndex.row(), ExpertInfoGroupingProxyModel::colProxySummary), Qt::DisplayRole).toString());
         } else {
             filter_string = proto_registrar_get_abbrev(hf_index);
         }
@@ -308,13 +308,16 @@ void ExpertInfoDialog::limitCheckBoxToggled(bool)
 
 void ExpertInfoDialog::on_groupBySummaryCheckBox_toggled(bool)
 {
-    expert_info_model_->setGroupBySummary(ui->groupBySummaryCheckBox->isChecked());
+    // When "Group by Summary" is checked, use GroupBySummary mode; otherwise use GroupBySeverity
+    proxyModel_->setGroupingMode(ui->groupBySummaryCheckBox->isChecked()
+        ? ExpertInfoGroupingProxyModel::GroupBySummary
+        : ExpertInfoGroupingProxyModel::GroupBySeverity);
 }
 
 // Show child (packet list) items that match the contents of searchLineEdit.
 void ExpertInfoDialog::on_searchLineEdit_textChanged(const QString &search_re)
 {
-    proxyModel_->setSummaryFilter(search_re);
+    proxyModel_->setTextFilter(search_re);
 }
 
 void ExpertInfoDialog::on_buttonBox_helpRequested()

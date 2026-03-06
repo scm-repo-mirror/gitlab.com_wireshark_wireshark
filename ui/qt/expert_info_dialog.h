@@ -43,7 +43,7 @@ private:
     Ui::ExpertInfoDialog *ui;
 
     ExpertInfoModel* expert_info_model_;
-    ExpertInfoProxyModel* proxyModel_;
+    ExpertInfoGroupingProxyModel* proxyModel_;
 
     QMenu ctx_menu_;
 

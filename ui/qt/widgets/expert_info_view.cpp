@@ -22,19 +22,14 @@ void ExpertInfoTreeView::currentChanged(const QModelIndex &current, const QModel
 {
     if (current.isValid())
     {
-        if (current.parent().isValid()) {
-            ((ExpertInfoProxyModel*)model())->setSeverityMode(ExpertInfoProxyModel::Packet);
-        } else {
-            ((ExpertInfoProxyModel*)model())->setSeverityMode(ExpertInfoProxyModel::Group);
-        }
+        ExpertInfoGroupingProxyModel *proxyModel =
+            qobject_cast<ExpertInfoGroupingProxyModel*>(model());
 
-        QModelIndex model_index = ((ExpertInfoProxyModel*)model())->mapToSource(current);
-
-        if (model_index.parent().isValid()) {
-            ExpertPacketItem* currentItem = static_cast<ExpertPacketItem*>(model_index.internalPointer());
-            if (currentItem != NULL)
-            {
-                emit goToPacket(currentItem->packetNum(), currentItem->hfId());
+        if (proxyModel && proxyModel->isEntryIndex(current)) {
+            uint32_t packet_num = proxyModel->packetNumForIndex(current);
+            int hf_id = proxyModel->hfIdForIndex(current);
+            if (packet_num > 0) {
+                emit goToPacket(static_cast<int>(packet_num), hf_id);
             }
         }
     }

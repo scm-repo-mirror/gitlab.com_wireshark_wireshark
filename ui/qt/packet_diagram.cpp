@@ -604,54 +604,7 @@ void PacketDiagram::addDiagram(proto_node *tl_node)
     int max_l_y = y_bottom;
     QList<DiagramItemSpan>item_spans;
     for (proto_item *cur_item = tl_node->first_child; cur_item; cur_item = cur_item->next) {
-        if (proto_item_is_generated(cur_item) || proto_item_is_hidden(cur_item)) {
-            continue;
-        }
-
-        field_info *fi = cur_item->finfo;
-        int start_bit = ((fi->start - tl_node->finfo->start) * 8) + FI_GET_BITS_OFFSET(fi);
-        int length = FI_GET_BITS_SIZE(fi) ? FI_GET_BITS_SIZE(fi) : fi->length * 8;
-
-        if (start_bit <= last_start_bit || length <= 0) {
-#ifdef DEBUG_PACKET_DIAGRAM
-            qDebug() << "Skipping item" << fi->hfinfo->abbrev << start_bit << last_start_bit << length;
-#endif
-            continue;
-        }
-        last_start_bit = start_bit;
-
-        if (item_spans.size() > 0) {
-            DiagramItemSpan prev_span = item_spans.last();
-            // Get rid of overlaps.
-            if (prev_span.start_bit + prev_span.length > start_bit) {
-#ifdef DEBUG_PACKET_DIAGRAM
-                qDebug() << "Resized prev" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length << "->" << start_bit - prev_span.start_bit;
-#endif
-                prev_span.length = start_bit - prev_span.start_bit;
-            }
-            if (prev_span.length < 1) {
-#ifdef DEBUG_PACKET_DIAGRAM
-                qDebug() << "Removed prev" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length;
-                item_spans.removeLast();
-                if (item_spans.size() < 1) {
-                    continue;
-                }
-                prev_span = item_spans.last();
-#endif
-            }
-            // Fill in gaps.
-            if (prev_span.start_bit + prev_span.length < start_bit) {
-#ifdef DEBUG_PACKET_DIAGRAM
-                qDebug() << "Adding gap" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length << start_bit;
-#endif
-                int gap_start = prev_span.start_bit + prev_span.length;
-                DiagramItemSpan gap_span = { nullptr, gap_start, start_bit - gap_start };
-                item_spans << gap_span;
-            }
-        }
-
-        DiagramItemSpan item_span = { cur_item->finfo, start_bit, length };
-        item_spans << item_span;
+        addSpan(item_spans, tl_node->finfo->start, last_start_bit, cur_item);
     }
 
     qreal z_value = tl_item->zValue();
@@ -692,6 +645,70 @@ void PacketDiagram::addDiagram(proto_node *tl_node)
             l_item->setPen(palette().text().color());
         }
     }
+}
+
+// NOLINTNEXTLINE(misc-no-recursion)
+void PacketDiagram::addSpan(QList<DiagramItemSpan> &item_spans, const unsigned parent_start, int &last_start_bit, proto_item *cur_item)
+{
+    if (proto_item_is_generated(cur_item) || proto_item_is_hidden(cur_item)) {
+        return;
+    }
+
+    field_info *fi = PITEM_FINFO(cur_item);
+
+    if (fi->hfinfo->type == FT_NONE) {
+        // What about FT_PROTOCOL? (We could even add a new top-level item for
+        // those.) What about bitmasks? It's probably more useful in some cases
+        // to show the individual flags.
+        for (proto_item *child = cur_item->first_child; child; child = child->next) {
+            // We recurse here, but we're limited by prefs.gui_max_tree_depth
+            addSpan(item_spans, parent_start, last_start_bit, child);
+        }
+    }
+
+    int start_bit = ((fi->start - parent_start) * 8) + FI_GET_BITS_OFFSET(fi);
+    int length = FI_GET_BITS_SIZE(fi) ? FI_GET_BITS_SIZE(fi) : fi->length * 8;
+
+    if (start_bit <= last_start_bit || length <= 0) {
+#ifdef DEBUG_PACKET_DIAGRAM
+        qDebug() << "Skipping item" << fi->hfinfo->abbrev << start_bit << last_start_bit << length;
+#endif
+        return;
+    }
+    last_start_bit = start_bit;
+
+    if (item_spans.size() > 0) {
+        DiagramItemSpan prev_span = item_spans.last();
+        // Get rid of overlaps.
+        if (prev_span.start_bit + prev_span.length > start_bit) {
+#ifdef DEBUG_PACKET_DIAGRAM
+            qDebug() << "Resized prev" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length << "->" << start_bit - prev_span.start_bit;
+#endif
+            prev_span.length = start_bit - prev_span.start_bit;
+        }
+        if (prev_span.length < 1) {
+#ifdef DEBUG_PACKET_DIAGRAM
+            qDebug() << "Removed prev" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length;
+            item_spans.removeLast();
+            if (item_spans.size() < 1) {
+                return;
+            }
+            prev_span = item_spans.last();
+#endif
+        }
+        // Fill in gaps.
+        if (prev_span.start_bit + prev_span.length < start_bit) {
+#ifdef DEBUG_PACKET_DIAGRAM
+            qDebug() << "Adding gap" << prev_span.finfo->hfinfo->abbrev << prev_span.start_bit << prev_span.length << start_bit;
+#endif
+            int gap_start = prev_span.start_bit + prev_span.length;
+            DiagramItemSpan gap_span = { nullptr, gap_start, start_bit - gap_start };
+            item_spans << gap_span;
+        }
+    }
+
+    DiagramItemSpan item_span = { cur_item->finfo, start_bit, length };
+    item_spans << item_span;
 }
 
 void PacketDiagram::setSelectedField(field_info *fi)

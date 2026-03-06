@@ -21,6 +21,7 @@
 #include <QGraphicsView>
 
 class DiagramLayout;
+struct DiagramItemSpan;
 
 class PacketDiagram : public QGraphicsView
 {
@@ -51,6 +52,7 @@ private slots:
 private:
     void resetScene(bool reset_root = true);
     void addDiagram(proto_node *tl_node);
+    void addSpan(QList<DiagramItemSpan> &item_spans, const unsigned parent_start, int &last_start_bit, proto_item *cur_item);
     void setSelectedField(field_info *fi);
     QImage exportToImage();
 #if defined(QT_SVG_LIB) && 0

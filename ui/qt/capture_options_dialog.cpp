@@ -275,6 +275,13 @@ CaptureOptionsDialog::CaptureOptionsDialog(QWidget *parent) :
     updateWidgets();
 }
 
+void CaptureOptionsDialog::updateStyleSheet()
+{
+#ifdef Q_OS_MACOS
+    setStyleSheet(QStringLiteral("/* */"));
+#endif
+}
+
 CaptureOptionsDialog::~CaptureOptionsDialog()
 {
     delete ui;
@@ -960,6 +967,19 @@ void CaptureOptionsDialog::updateInterfaces(capture_options* capture_opts)
 void CaptureOptionsDialog::showEvent(QShowEvent *)
 {
     updateInterfaces(&global_capture_opts);
+}
+
+bool CaptureOptionsDialog::event(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::ApplicationPaletteChange:
+        updateStyleSheet();
+        break;
+    default:
+        break;
+    }
+
+    return QDialog::event(event);
 }
 
 void CaptureOptionsDialog::refreshInterfaceList()

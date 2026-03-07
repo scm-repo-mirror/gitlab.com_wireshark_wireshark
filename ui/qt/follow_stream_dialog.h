@@ -39,6 +39,7 @@ class FollowStreamDialog : public WiresharkDialog
 
 public:
     explicit FollowStreamDialog(QWidget &parent, CaptureFile &cf, int proto_id);
+    void updateStyleSheet();
     ~FollowStreamDialog();
 
     void addCodecs(const QMap<QString, QTextCodec *> &codecMap);
@@ -49,6 +50,7 @@ protected:
     void keyPressEvent(QKeyEvent *event);
     void captureFileClosed();
     virtual QString labelHint(int pkt = 0);
+    virtual bool event(QEvent *event);
 
     int client_packet_count() const { return client_packet_count_; }
     int server_packet_count() const { return server_packet_count_; }

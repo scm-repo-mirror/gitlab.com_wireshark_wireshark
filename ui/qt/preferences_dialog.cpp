@@ -440,6 +440,10 @@ void PreferencesDialog::apply()
 
     if (redissect_flags & (PREF_EFFECT_GUI_COLOR)) {
         mainApp->emitAppSignal(MainApplication::ColorsChanged);
+
+#ifdef Q_OS_MAC
+        pd_ui_->fontandcolorFrame->updateStyleSheet();
+#endif
     }
 
     if (redissect_flags & PREF_EFFECT_FIELDS) {

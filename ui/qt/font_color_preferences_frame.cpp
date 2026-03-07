@@ -92,6 +92,13 @@ FontColorPreferencesFrame::~FontColorPreferencesFrame()
     delete ui;
 }
 
+void FontColorPreferencesFrame::updateStyleSheet()
+{
+#ifdef Q_OS_MAC
+    updateWidgets();
+#endif
+}
+
 void FontColorPreferencesFrame::showEvent(QShowEvent *)
 {
     GRand *rand_state = g_rand_new();
@@ -127,6 +134,10 @@ void FontColorPreferencesFrame::updateWidgets()
         "  border: 1px solid palette(Dark);"
         "  background-color: %1;"
         "  margin-left: %2px;"
+        "}";
+    QString comboBox_button_ss =
+        "QComboBox {"
+        "  color: %1;"
         "}";
     QString sample_text_ss =
         "QLineEdit {"
@@ -187,6 +198,8 @@ void FontColorPreferencesFrame::updateWidgets()
     }
     ui->activeSampleLineEdit->setFont(cur_font_);
     ui->activeStyleComboBox->setCurrentIndex(prefs_get_enum_value(pref_active_style_, pref_stashed));
+    ui->activeStyleComboBox->setStyleSheet(comboBox_button_ss.arg(foreground.name()));
+    colorSchemeComboBox_->setStyleSheet(comboBox_button_ss.arg(foreground.name()));
 
     // Show or hide the widgets
     ui->activeFGPushButton->setVisible(colorstyle != COLOR_STYLE_DEFAULT);
@@ -234,6 +247,7 @@ void FontColorPreferencesFrame::updateWidgets()
     }
     ui->inactiveSampleLineEdit->setFont(cur_font_);
     ui->inactiveStyleComboBox->setCurrentIndex(prefs_get_enum_value(pref_inactive_style_, pref_stashed));
+    ui->inactiveStyleComboBox->setStyleSheet(comboBox_button_ss.arg(foreground.name()));
 
     // Show or hide the widgets
     ui->inactiveFGPushButton->setVisible(colorstyle != COLOR_STYLE_DEFAULT);

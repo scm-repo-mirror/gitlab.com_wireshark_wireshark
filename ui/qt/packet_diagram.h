@@ -30,6 +30,7 @@ public:
     ~PacketDiagram();
     void setRootNode(proto_node *root_node);
     void clear();
+    void updateStyleSheet();
 
 signals:
     void fieldSelected(FieldInformation *);

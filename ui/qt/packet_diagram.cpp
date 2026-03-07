@@ -413,6 +413,15 @@ void PacketDiagram::clear()
     setRootNode(nullptr);
 }
 
+void PacketDiagram::updateStyleSheet()
+{
+#ifdef Q_OS_MACOS
+    setStyleSheet(QStringLiteral("/* */"));
+    // Need to reset scene due to draw opearation at the end of the addDiagram method. It hard-sets color of the diagram.
+    resetScene(false);
+#endif
+}
+
 void PacketDiagram::setCaptureFile(capture_file *cf)
 {
     // For use by the main view, set the capture file which will later have a

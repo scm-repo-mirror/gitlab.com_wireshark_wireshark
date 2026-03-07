@@ -33,6 +33,7 @@ public:
     void emitRelatedFrame(int related_frame, ft_framenum_type_t framenum_type = FT_FRAMENUM_NONE);
     void autoScrollTo(const QModelIndex &index);
     void goToHfid(int hfid);
+    void updateStyleSheet();
     void clear();
     void restoreSelectedField();
     QString toString(const QModelIndex &start_idx = QModelIndex()) const;

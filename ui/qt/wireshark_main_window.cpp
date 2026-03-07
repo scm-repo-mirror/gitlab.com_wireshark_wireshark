@@ -885,7 +885,12 @@ void WiresharkMainWindow::updateStyleSheet()
     main_ui_->goToFrame->updateStyleSheet();
     main_ui_->preferenceEditorFrame->updateStyleSheet();
     main_ui_->searchFrame->updateStyleSheet();
+    main_ui_->statusBar->updateStyleSheet();
 
+    welcome_page_->updateStyleSheets();
+    data_source_tab_->updateStyleSheet();
+    packet_diagram_->updateStyleSheet();
+    proto_tree_->updateStyleSheet();
 #endif
     welcome_page_->updateStyleSheets();
     df_combo_box_->updateStyleSheet();

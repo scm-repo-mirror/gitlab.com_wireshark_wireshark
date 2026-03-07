@@ -39,6 +39,7 @@ public:
     void captureFileClosing();
     void expertUpdate();
     void setFileName(CaptureFile &cf);
+    void updateStyleSheet();
 
 protected:
 

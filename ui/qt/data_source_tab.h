@@ -30,6 +30,7 @@ class DataSourceTab : public QTabWidget
 
 public:
     explicit DataSourceTab(QWidget *parent = 0, epan_dissect_t *edt_fixed = 0);
+    void updateStyleSheet();
 
 public slots:
     /* Set the capture file */

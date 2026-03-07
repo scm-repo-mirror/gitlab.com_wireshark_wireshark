@@ -158,6 +158,13 @@ FollowStreamDialog::FollowStreamDialog(QWidget &parent, CaptureFile &cf, int pro
     fillHintLabel();
 }
 
+void FollowStreamDialog::updateStyleSheet()
+{
+#ifdef Q_OS_MACOS
+    setStyleSheet(QStringLiteral("/* */"));
+#endif
+}
+
 FollowStreamDialog::~FollowStreamDialog()
 {
     delete ui;
@@ -203,6 +210,19 @@ QString FollowStreamDialog::labelHint(int pkt)
                 + tr("%Ln turn(s).", "", turns_);
 
     return hint;
+}
+
+bool FollowStreamDialog::event(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::ApplicationPaletteChange:
+        updateStyleSheet();
+        break;
+    default:
+        break;
+    }
+
+    return QDialog::event(event);
 }
 
 void FollowStreamDialog::fillHintLabel(int pkt)

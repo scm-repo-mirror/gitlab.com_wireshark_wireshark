@@ -90,6 +90,13 @@ DataSourceTab::DataSourceTab(QWidget *parent, epan_dissect_t *edt_fixed) :
     }
 }
 
+void DataSourceTab::updateStyleSheet()
+{
+#ifdef Q_OS_MAC
+    setStyleSheet(QStringLiteral("/* */"));
+#endif
+}
+
 // Connects the byte view with the main window, acting on changes to the packet
 // list selection. It MUST NOT be used with the packet dialog as that is
 // independent of the selection in the packet list.

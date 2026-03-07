@@ -23,6 +23,8 @@ class FontColorPreferencesFrame;
 class FontColorPreferencesFrame : public QFrame
 {
     Q_OBJECT
+public slots:
+    void updateStyleSheet();
 
 public:
     explicit FontColorPreferencesFrame(QWidget *parent = 0);

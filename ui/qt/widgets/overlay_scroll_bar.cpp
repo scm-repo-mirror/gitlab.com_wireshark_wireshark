@@ -93,6 +93,17 @@ OverlayScrollBar::OverlayScrollBar(Qt::Orientation orientation, QWidget *parent)
     connect(&child_sb_, &QScrollBar::actionTriggered, this, &OverlayScrollBar::actionTriggered);
 }
 
+void OverlayScrollBar::updateStyleSheet() {
+#ifdef Q_OS_MACOS
+    // Child scrollbar needs to be updated in here.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 1, 0)
+    updateChildStyle();
+#else
+    child_sb_.setStyle(child_style_);
+#endif
+#endif
+}
+
 OverlayScrollBar::~OverlayScrollBar()
 {
     delete child_style_;

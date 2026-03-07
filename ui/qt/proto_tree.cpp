@@ -547,6 +547,17 @@ void ProtoTree::goToHfid(int hfid)
     autoScrollTo(index);
 }
 
+void ProtoTree::updateStyleSheet()
+{
+#ifdef Q_OS_MACOS
+    setStyleSheet(QStringLiteral(
+        "QTreeView:item:hover {"
+        "  background-color: %1;"
+        "  color: palette(text);"
+        "}").arg(ColorUtils::hoverBackground().name(QColor::HexArgb)));
+#endif
+}
+
 void ProtoTree::selectionChanged(const QItemSelection &selected, const QItemSelection &deselected)
 {
     QTreeView::selectionChanged(selected, deselected);

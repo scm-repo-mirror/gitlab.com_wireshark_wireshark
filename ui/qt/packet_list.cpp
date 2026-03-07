@@ -284,6 +284,7 @@ void PacketList::scrollTo(const QModelIndex &index, QAbstractItemView::ScrollHin
 
 void PacketList::colorsChanged()
 {
+    
     const QString c_active   = "active";
     const QString c_inactive = "!active";
 
@@ -359,11 +360,13 @@ void PacketList::colorsChanged()
 
     // Set the style sheet
     set_style_sheet_ = true;
-    if(prefs.gui_packet_list_hover_style) {
+    if (prefs.gui_packet_list_hover_style) {
         setStyleSheet(active_style + inactive_style + hover_style);
     } else {
         setStyleSheet(active_style + inactive_style);
     }
+    // Overlay Scrollbar needs to be updated explicitly.
+    overlay_sb_->updateStyleSheet();
     set_style_sheet_ = false;
 #if \
     ( \

@@ -31,10 +31,12 @@ class PacketDialog : public WiresharkDialog
 
 public:
     explicit PacketDialog(QWidget &parent, CaptureFile &cf, frame_data *fdata);
+    void updateStyleSheet();
     ~PacketDialog();
 
 protected:
     void captureFileClosing();
+    virtual bool event(QEvent *event);
 
 signals:
     void showProtocolPreferences(const QString module_name);

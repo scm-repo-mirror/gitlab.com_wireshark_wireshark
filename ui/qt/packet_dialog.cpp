@@ -165,6 +165,13 @@ PacketDialog::PacketDialog(QWidget &parent, CaptureFile &cf, frame_data *fdata) 
 #endif
 }
 
+void PacketDialog::updateStyleSheet()
+{
+#ifdef Q_OS_MAC
+    setStyleSheet(QStringLiteral("/* */"));
+#endif
+}
+
 PacketDialog::~PacketDialog()
 {
     delete ui;
@@ -180,6 +187,21 @@ void PacketDialog::captureFileClosing()
     ui->hintLabel->setText(closed_title);
     data_source_tab_->captureFileClosing();
     WiresharkDialog::captureFileClosing();
+}
+
+bool PacketDialog::event(QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::ApplicationPaletteChange:
+        updateStyleSheet();
+        data_source_tab_->updateStyleSheet();
+        proto_tree_->updateStyleSheet();
+        break;
+    default:
+        break;
+    }
+
+    return QDialog::event(event);
 }
 
 void PacketDialog::on_buttonBox_helpRequested()

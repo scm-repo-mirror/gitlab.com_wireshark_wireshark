@@ -20,6 +20,7 @@ class OverlayScrollBar : public QScrollBar
 
 public:
     OverlayScrollBar(Qt::Orientation orientation, QWidget * parent = 0);
+    void updateStyleSheet();
     virtual ~OverlayScrollBar();
 
     virtual QSize sizeHint() const;

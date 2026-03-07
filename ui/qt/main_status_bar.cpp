@@ -251,6 +251,13 @@ void MainStatusBar::setFileName(CaptureFile &cf)
     }
 }
 
+void MainStatusBar::updateStyleSheet()
+{
+#ifdef Q_OS_MAC
+    setStyleSheet(QStringLiteral("/* */"));
+#endif
+}
+
 void MainStatusBar::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::LanguageChange) {

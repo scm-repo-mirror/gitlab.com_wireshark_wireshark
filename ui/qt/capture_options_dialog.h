@@ -58,6 +58,7 @@ class CaptureOptionsDialog : public GeometryStateDialog
 
 public:
     explicit CaptureOptionsDialog(QWidget *parent = 0);
+    void updateStyleSheet();
     ~CaptureOptionsDialog();
 
     void updateInterfaces(capture_options* capture_opts);
@@ -67,6 +68,7 @@ public slots:
 
 protected:
     virtual void showEvent(QShowEvent *);
+    virtual bool event(QEvent *event);
 
 private slots:
     void on_capturePromModeCheckBox_toggled(bool checked);

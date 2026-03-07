@@ -2256,6 +2256,10 @@ proto_reg_handoff_qcdiag(void)
 {
     dissector_add_uint("gsmtap.type", GSMTAP_TYPE_QC_DIAG, qcdiag_handle);
 
+    dissector_add_for_decode_as("usb.device",   qcdiag_handle);
+    dissector_add_for_decode_as("usb.product",  qcdiag_handle);
+    dissector_add_for_decode_as("usb.protocol", qcdiag_handle);
+
     data_handle = find_dissector("data");
     text_lines_handle = find_dissector("data-text-lines");
 }

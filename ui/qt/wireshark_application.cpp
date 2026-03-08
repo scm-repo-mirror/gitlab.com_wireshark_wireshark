@@ -8,6 +8,7 @@
  */
 
 #include "wireshark_application.h"
+#include <ui/qt/widgets/application_proxy_style.h>
 
 WiresharkApplication *wsApp;
 
@@ -20,6 +21,7 @@ WiresharkApplication::WiresharkApplication(int &argc,  char **argv) :
 #endif
     setApplicationName("Wireshark");
     setDesktopFileName(QStringLiteral("org.wireshark.Wireshark"));
+    setStyle(new ApplicationProxyStyle);
 }
 
 WiresharkApplication::~WiresharkApplication()

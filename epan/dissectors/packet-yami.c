@@ -312,6 +312,9 @@ dissect_yami_parameter(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, int 
 				val_len = tvb_get_letohl(tvb, offset);
 				offset += 4;
 
+				/* Validates that 'val_len' bytes are available starting from offset */
+				tvb_ensure_bytes_exist(tvb, offset, val_len);
+
 				val = (char*)tvb_get_string_enc(pinfo->pool, tvb, offset, val_len, ENC_ASCII | ENC_NA);
 
 				proto_item_append_text(ti, "\"%s\", ", val);
@@ -399,6 +402,10 @@ dissect_yami_data(tvbuff_t *tvb, packet_info *pinfo, bool data, proto_tree *tree
 	yami_data_tree = proto_item_add_subtree(ti, (data) ? ett_yami_msg_data : ett_yami_msg_hdr);
 
 	count = tvb_get_letohl(tvb, offset);
+
+	/* Validates that 'count' bytes are available starting from offset */
+	tvb_ensure_bytes_exist(tvb, offset, count);
+
 	proto_tree_add_item(yami_data_tree, hf_yami_params_count, tvb, offset, 4, ENC_LITTLE_ENDIAN);
 	offset += 4;
 

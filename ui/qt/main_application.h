@@ -55,7 +55,6 @@ public:
         ProfileChanging,
         RecentPreferencesRead,
         FreezePacketList,
-        AggregationVisiblity,
         AggregationChanged
     };
 
@@ -208,7 +207,6 @@ signals:
     void checkDisplayFilter();
     void fieldsChanged();
     void reloadLuaPlugins();
-    void aggregationVisiblity();
     void aggregationChanged();
 #if defined(HAVE_SOFTWARE_UPDATE) && defined(Q_OS_WIN)
     // Each of these are called from a separate thread.
